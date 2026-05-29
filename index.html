@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Weekly Dashboard — Project Sarana Olahraga</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+/* ── BASE ── */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#0d2244;--navy-m:#163460;--navy-l:#1e4080;--navy-d:#06122a;
+  --orange:#f47920;--orange-d:#c8590a;--orange-l:#ffa15c;
+  --plan:#10b981;--plan-d:#059669;--plan-soft:#d1fae5;
+  --actual:#ef4444;--actual-d:#dc2626;--actual-soft:#fee2e2;
+  --warn:#f59e0b;--warn-soft:#fef3c7;
+  --ink:#0f172a;--ink-2:#334155;--ink-3:#64748b;--ink-4:#94a3b8;
+  --border:#e2e8f0;--border-s:#cbd5e1;
+  --bg:#fff;--bg-soft:#f8fafc;--bg-alt:#f0f4f8;
+}
+html,body{background:#1e293b;color:var(--ink);font-family:'Trebuchet MS',sans-serif;font-size:13px;line-height:1.4}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+/* ── CONTROL PANEL ── */
+#ctrl{background:var(--navy-d);padding:9px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  position:sticky;top:0;z-index:1000;border-bottom:2px solid var(--orange);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.ct{font-size:13px;font-weight:700;color:var(--orange);letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}
+.csep{width:1px;height:24px;background:#1e2d40;flex-shrink:0}
+.clbl{font-size:10px;color:#8899ab;font-weight:600;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap}
+.ci{padding:5px 9px;border:1px solid #1e2d40;border-radius:4px;background:#131f2e;color:#ddd;font-size:11.5px;font-family:inherit}
+.ci:focus{outline:none;border-color:var(--orange)}
+.cb{padding:6px 13px;border:none;border-radius:4px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;
+  transition:all .15s;white-space:nowrap;letter-spacing:.4px}
+.cb:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.cb-o{background:var(--orange);color:#fff}
+.cb-g{background:#10b981;color:#fff}
+.cb-b{background:#131f2e;color:#cbd5e1;border:1px solid #1e2d40}
+.cb-r{background:#ef4444;color:#fff}
+.cb-n{background:var(--navy-l);color:#fff}
+.pb{background:#131f2e;border:1px solid var(--orange);border-radius:4px;padding:4px 11px;font-size:10.5px;
+  color:var(--orange);font-weight:700;letter-spacing:.5px;white-space:nowrap}
+#etBtn.on{background:#10b981!important;color:#fff!important}
+
+/* ── BACKUP PANEL ── */
+#bkPanel{position:fixed;top:50px;right:0;width:320px;background:var(--navy-d);
+  border-left:2px solid var(--orange);border-bottom:2px solid var(--orange);padding:12px;z-index:999;
+  display:none;border-radius:0 0 0 10px;max-height:75vh;overflow-y:auto;box-shadow:-4px 8px 24px rgba(0,0,0,.4)}
+#bkPanel.on{display:block}
+.bph{font-size:10px;font-weight:700;color:var(--orange);letter-spacing:1.2px;text-transform:uppercase;
+  margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid #1e2d40;display:flex;justify-content:space-between;align-items:center}
+.bph .x{cursor:pointer;color:#666;font-size:16px;line-height:1}
+.bph .x:hover{color:#ef4444}
+.bpi{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 9px;
+  border-radius:5px;font-size:11px;color:#cbd5e1;margin-bottom:3px;background:#131f2e;border:1px solid #1e2d40;transition:.15s}
+.bpi:hover{background:#1a2940;border-color:var(--orange)}
+.bpi .ts{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#cbd5e1;font-weight:600}
+.bpi .sub{font-size:9px;color:#8899ab;display:block;margin-top:1px}
+.bpi .rt{background:var(--orange);color:#fff;border:none;padding:3px 9px;border-radius:3px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:.4px}
+.bpi .rt:hover{background:var(--orange-d)}
+.bpi .dl{background:none;border:none;color:#ef4444;font-size:14px;cursor:pointer;padding:0 4px;line-height:1}
+.bpi .dl:hover{color:#ff5555}
+
+/* ── PAGE NAV STRIP ── */
+#navStrip{position:fixed;left:8px;top:50%;transform:translateY(-50%);background:var(--navy-d);
+  border:1px solid #1e2d40;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:3px;z-index:998;
+  box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.nv-item{width:36px;height:34px;background:#131f2e;color:#8899ab;border:none;border-radius:5px;
+  font-size:10.5px;font-weight:700;cursor:pointer;transition:.12s;font-family:inherit;letter-spacing:.3px}
+.nv-item:hover{background:#1a2940;color:#fff}
+.nv-item.cur{background:var(--orange);color:#fff}
+
+/* ── PAGES ── */
+#pagesWrap{padding:22px 22px 22px 64px;display:flex;flex-direction:column;gap:22px;align-items:center}
+.psw{position:relative;page-break-after:always}
+
+/* ── A4 PAGE ── */
+.sp{width:1122px;height:794px;background:#fff;display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 14px 60px rgba(0,0,0,.5);position:relative}
+
+/* ── HEADER ── */
+.ph{display:flex;align-items:stretch;border-bottom:3px solid var(--orange);background:#fff;flex-shrink:0}
+.ph-l{display:flex;align-items:center;gap:14px;padding:9px 16px;flex:1}
+.ph-info{font-size:9px;line-height:1.45;color:var(--ink-2)}
+.ph-info strong{font-size:12px;color:var(--navy);font-weight:700;letter-spacing:.3px;display:block;margin-bottom:1px}
+.ph-r{display:flex;align-items:center;padding:0 18px;background:#f8fafc;border-left:1px solid var(--border);font-size:9px;color:var(--ink-3)}
+.ph-r .pid{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.ph-r .pid strong{color:var(--navy);font-weight:700;font-size:11px}
+
+/* ── TITLE BAR ── */
+.tb{display:flex;align-items:center;justify-content:space-between;padding:11px 20px;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-m) 100%);color:#fff;flex-shrink:0}
+.tb-left{flex:1;min-width:0}
+.tb-t{font-size:22px;font-weight:700;letter-spacing:.5px;line-height:1.1}
+.tb-t span{color:var(--orange);font-weight:700}
+.tb-s{font-size:10.5px;color:#a8b8ce;margin-top:3px;font-weight:500;letter-spacing:.3px}
+.tb-badges{display:flex;gap:8px}
+.tbb{background:rgba(255,255,255,.07);padding:6px 13px;border-radius:5px;text-align:center;min-width:88px;
+  border:1px solid rgba(244,121,32,.25)}
+.tbb.hl{background:rgba(244,121,32,.18);border-color:var(--orange)}
+.bl{font-size:8.5px;color:#a8b8ce;font-weight:600;letter-spacing:.7px;text-transform:uppercase}
+.tbb.hl .bl{color:var(--orange-l)}
+.bv{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:18px;font-weight:700;line-height:1.1;margin-top:3px}
+
+/* ── DATE STRIP ── */
+.ds{background:#f8fafc;padding:8px 20px;font-size:10.5px;color:var(--ink-2);border-bottom:1px solid var(--border);
+  display:flex;gap:24px;align-items:center;flex-shrink:0}
+.ds strong{color:var(--navy);font-weight:700}
+.ds .week-pill{background:var(--orange);color:#fff;padding:2px 9px;border-radius:11px;font-size:10px;font-weight:700;letter-spacing:.5px}
+
+/* ── PAGE CONTENT ── */
+.pgc{flex:1;padding:13px 18px 8px;overflow:hidden;display:flex;flex-direction:column;gap:9px;min-height:0}
+
+/* ── PAGE FOOTER ── */
+.pf{display:flex;align-items:center;border-top:2px solid var(--navy);background:#f8fafc;flex-shrink:0;padding:7px 18px;gap:16px}
+.pf-info{font-size:8.5px;color:var(--ink-3);font-weight:500}
+.pf-info strong{color:var(--navy);font-weight:700}
+.pf-spacer{flex:1}
+.pf-prog{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:6px;padding:5px 13px}
+.pfp-block{display:flex;flex-direction:column;align-items:center;line-height:1}
+.pfp-lbl{font-size:8px;color:var(--ink-3);font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.pfp-val{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:14px;margin-top:2px;font-weight:700}
+.pfp-val.ora{color:var(--orange)}
+.pfp-val.blu{color:var(--navy)}
+.pfp-sep{width:1px;height:22px;background:var(--border)}
+.pg-n{position:absolute;bottom:8px;right:14px;font-size:9px;color:var(--ink-3);font-weight:600;letter-spacing:.4px;font-family:'JetBrains Mono',monospace}
+
+/* ═══ P1 COVER ═══ */
+.cv-body{flex:1;display:grid;grid-template-columns:0.92fr 1fr;gap:14px;min-height:0}
+.cv-l{display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px}
+.cv-tt{font-size:34px;font-weight:700;color:var(--navy);line-height:1.05;letter-spacing:.3px}
+.cv-tt span{color:var(--orange);display:block}
+.cv-sub{font-size:11px;color:var(--ink-2);margin-top:8px;line-height:1.45;font-weight:500;max-width:88%}
+.cv-meta{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:10.5px}
+.cv-meta .row{display:flex;flex-direction:column;gap:1px}
+.cv-meta .lbl{color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.5px;font-size:9px}
+.cv-meta .val{color:var(--navy);font-weight:700;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:11px}
+.cv-meta .val.txt{font-family:'Trebuchet MS',sans-serif}
+.cv-r{display:flex;flex-direction:column;gap:9px;min-height:0}
+.cv-kpi-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.cv-kpi{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:11px 13px;position:relative;overflow:hidden}
+.cv-kpi.over{border-top:5px solid var(--navy)}
+.cv-kpi.proc{border-top:5px solid var(--navy-l)}
+.cv-kpi.cons{border-top:5px solid var(--orange)}
+.cv-kpi-lbl{font-size:9px;font-weight:700;letter-spacing:.7px;color:var(--ink-3);text-transform:uppercase}
+.cv-kpi-val{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:26px;line-height:1;margin-top:5px;color:var(--navy);font-weight:700}
+.cv-kpi-pa{display:flex;gap:8px;font-size:9.5px;margin-top:6px;color:var(--ink-3);font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.cv-kpi-pa .pa-p{color:var(--plan-d);font-weight:700}
+.cv-kpi-pa .pa-a{color:var(--actual-d);font-weight:700}
+.cv-kpi-dev{position:absolute;top:9px;right:10px;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:4px}
+.cv-kpi-dev.pos{background:var(--plan-soft);color:var(--plan-d)}
+.cv-kpi-dev.neg{background:var(--actual-soft);color:var(--actual-d)}
+.cv-kpi-dev.warn{background:var(--warn-soft);color:#92400e}
+.cv-mini{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:9px 12px 5px;flex:1;display:flex;flex-direction:column;min-height:0}
+.cv-mini .ttl{font-size:10.5px;font-weight:700;letter-spacing:.5px;color:var(--navy);text-transform:uppercase;margin-bottom:3px}
+.cv-mini canvas{flex:1;min-height:0}
+
+/* ═══ P2 DASHBOARD OVERVIEW ═══ */
+.dash-grid{display:grid;grid-template-rows:1fr auto;gap:9px;flex:1;min-height:0}
+.dash-chart{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:10px 13px;min-height:0;display:flex;flex-direction:column}
+.dash-chart .ttl{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--navy);text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+.dash-chart .lgnd{display:flex;gap:14px;font-size:9.5px;color:var(--ink-2);font-weight:600}
+.dash-chart .lgnd span{display:inline-flex;align-items:center;gap:5px}
+.dash-chart .lgnd span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--ink-3)}
+.dash-chart .lgnd .pk::before{background:var(--plan);height:3px}
+.dash-chart .lgnd .ak::before{background:var(--actual);height:3px}
+.dash-chart .lgnd .pw::before{background:var(--navy);height:9px;width:9px;border-radius:1px}
+.dash-chart .lgnd .aw::before{background:var(--orange);height:9px;width:9px;border-radius:1px}
+.dash-chart canvas{flex:1;min-height:0}
+.dash-summary{background:#fff;border:1.5px solid var(--border);border-radius:8px;overflow:hidden}
+.dash-summary table{width:100%;border-collapse:collapse;font-size:11px}
+.dash-summary th,.dash-summary td{padding:7px 10px;border-bottom:1px solid var(--border);border-right:1px solid var(--border)}
+.dash-summary th:last-child,.dash-summary td:last-child{border-right:none}
+.dash-summary tr:last-child td{border-bottom:none}
+.dash-summary th{background:var(--navy);color:#fff;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;text-align:center}
+.dash-summary th:first-child{text-align:left}
+.dash-summary td{text-align:center;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-weight:700}
+.dash-summary td:first-child{text-align:left;background:#f8fafc;color:var(--navy);font-family:'Trebuchet MS',sans-serif;font-weight:700;letter-spacing:.3px;text-transform:uppercase;font-size:10.5px}
+.dash-summary td.dev-p{color:var(--plan-d)}
+.dash-summary td.dev-n{color:var(--actual-d)}
+.dash-summary td.dev-w{color:#92400e}
+
+/* ═══ P3-P4 EPC PAGES ═══ */
+.epc-grid{display:grid;grid-template-columns:1.4fr 0.85fr;gap:9px;flex:1;min-height:0}
+.epc-main{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:10px 13px;display:flex;flex-direction:column;min-height:0}
+.epc-main .ttl{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--navy);text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+.epc-main .stat-pill{font-size:9.5px;font-family:'JetBrains Mono',monospace;font-weight:700;padding:2px 8px;border-radius:11px}
+.epc-main .stat-pill.proc{background:var(--navy);color:#fff}
+.epc-main .stat-pill.cons{background:var(--orange);color:#fff}
+.epc-main canvas{flex:1;min-height:0}
+.epc-mini-col{display:grid;grid-template-rows:1fr 1fr 1fr;gap:7px;min-height:0}
+.epc-mini{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;min-height:0}
+.epc-mini .mn-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:1px}
+.epc-mini .mn-ttl{font-size:9.5px;font-weight:700;color:var(--navy);letter-spacing:.4px;text-transform:uppercase}
+.epc-mini .mn-pa{display:flex;gap:7px;font-size:9px;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-weight:700}
+.epc-mini .mn-pa .pa-p{color:var(--plan-d)}
+.epc-mini .mn-pa .pa-a{color:var(--actual-d)}
+.epc-mini canvas{flex:1;min-height:0}
+.epc-strip{background:#fff;border:1.5px solid var(--border);border-radius:8px;height:155px;display:flex;flex-direction:column;overflow:hidden}
+.epc-strip .ttl{font-size:10.5px;font-weight:700;color:var(--navy);letter-spacing:.5px;text-transform:uppercase;padding:7px 12px;border-bottom:1px solid var(--border);background:#f8fafc;flex-shrink:0;display:flex;justify-content:space-between;align-items:center}
+.epc-strip .wrap{flex:1;overflow:auto;min-height:0}
+.epc-strip table{width:100%;border-collapse:collapse;font-size:9.5px}
+.epc-strip th{position:sticky;top:0;background:var(--navy-m);color:#fff;padding:5px 6px;font-size:8.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;border-right:1px solid var(--navy);text-align:center;z-index:2}
+.epc-strip th:first-child{text-align:left}
+.epc-strip td{padding:3px 6px;border-bottom:1px solid #f0f4f8;border-right:1px solid #f8fafc;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;text-align:center;font-weight:600}
+.epc-strip td:first-child{text-align:center;font-family:'Trebuchet MS',sans-serif;font-weight:700;color:var(--navy)}
+.epc-strip td:nth-child(2){color:var(--ink-3);font-weight:500;text-align:center}
+.epc-strip tr.cur td{background:#fff5d6;font-weight:700}
+.epc-strip td.plan{color:var(--plan-d)}
+.epc-strip td.real{color:var(--actual-d)}
+.epc-strip td.dev-p{color:var(--plan-d);font-weight:700}
+.epc-strip td.dev-n{color:var(--actual-d);font-weight:700}
+
+/* ═══ P5-P7 AREA PAGES ═══ */
+.area-grid{display:grid;grid-template-rows:auto 1fr auto;gap:9px;flex:1;min-height:0}
+.area-status{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.area-sb{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;position:relative}
+.area-sb.proc{border-top:4px solid var(--navy-l)}
+.area-sb.cons{border-top:4px solid var(--orange)}
+.area-sb.tot{border-top:4px solid var(--navy);background:#f8fafc}
+.area-sb.dev{border-top:4px solid var(--actual)}
+.area-sb .lbl{font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:.5px;text-transform:uppercase}
+.area-sb .v{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:24px;color:var(--navy);margin-top:4px;line-height:1;font-weight:700}
+.area-sb.dev .v.pos{color:var(--plan-d)}
+.area-sb.dev .v.neg{color:var(--actual-d)}
+.area-sb .pa{display:flex;justify-content:space-between;font-size:9.5px;margin-top:5px;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.area-sb .pa .pa-p{color:var(--plan-d);font-weight:700}
+.area-sb .pa .pa-a{color:var(--actual-d);font-weight:700}
+.area-chart{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:10px 13px;display:flex;flex-direction:column;min-height:0}
+.area-chart .ttl{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--navy);text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+.area-chart canvas{flex:1;min-height:0}
+.area-strip{background:#fff;border:1.5px solid var(--border);border-radius:8px;height:130px;display:flex;flex-direction:column;overflow:hidden}
+.area-strip .ttl{font-size:10.5px;font-weight:700;color:var(--navy);letter-spacing:.5px;text-transform:uppercase;padding:6px 12px;border-bottom:1px solid var(--border);background:#f8fafc;flex-shrink:0}
+.area-strip .wrap{flex:1;overflow:auto;min-height:0}
+.area-strip table{width:100%;border-collapse:collapse;font-size:9.5px}
+.area-strip th{position:sticky;top:0;background:var(--navy-m);color:#fff;padding:5px 6px;font-size:8.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;border-right:1px solid var(--navy);text-align:center}
+.area-strip th:first-child{text-align:left}
+.area-strip td{padding:3px 6px;border-bottom:1px solid #f0f4f8;border-right:1px solid #f8fafc;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;text-align:center;font-weight:600}
+.area-strip td:first-child{text-align:center;font-family:'Trebuchet MS',sans-serif;font-weight:700;color:var(--navy)}
+.area-strip tr.cur td{background:#fff5d6;font-weight:700}
+.area-strip td.plan-p{color:var(--plan-d)}
+.area-strip td.plan-c{color:var(--plan-d);font-weight:700}
+.area-strip td.real-p{color:var(--actual-d)}
+.area-strip td.real-c{color:var(--actual-d);font-weight:700}
+
+/* ═══ P8 WEEKLY TABLE ═══ */
+.wkt-grid{display:grid;grid-template-rows:auto 1fr;gap:9px;flex:1;min-height:0}
+.wkt-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:8px 12px}
+.wkt-tools .lbl{font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:.5px;text-transform:uppercase}
+.wkt-tools select{padding:5px 28px 5px 10px;border:1px solid var(--border-s);border-radius:5px;font-family:inherit;
+  font-size:11.5px;font-weight:600;color:var(--navy);background-color:#fff;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23475569' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;appearance:none;cursor:pointer}
+.wkt-tools select:focus{outline:none;border-color:var(--orange)}
+.wkt-tools .pill{margin-left:auto;font-size:10px;background:var(--orange);color:#fff;padding:4px 11px;border-radius:11px;font-weight:700;letter-spacing:.4px}
+.wkt-wrap{flex:1;background:#fff;border:1.5px solid var(--border);border-radius:8px;overflow:auto;min-height:0}
+.wkt-wrap table{width:100%;border-collapse:collapse;font-size:10.5px}
+.wkt-wrap th{position:sticky;top:0;background:var(--navy);color:#fff;padding:8px 8px;font-size:9.5px;
+  font-weight:700;letter-spacing:.4px;text-transform:uppercase;border-right:1px solid var(--navy-m);text-align:center;z-index:2}
+.wkt-wrap th:last-child{border-right:none}
+.wkt-wrap td{padding:5px 8px;border-bottom:1px solid #f0f4f8;border-right:1px solid #f8fafc;
+  font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;text-align:center;font-weight:600}
+.wkt-wrap td:first-child,.wkt-wrap td:nth-child(2){text-align:center;font-family:'Trebuchet MS',sans-serif;font-weight:700;color:var(--navy)}
+.wkt-wrap td:nth-child(2){color:var(--ink-3);font-weight:500;font-size:10px}
+.wkt-wrap tr.cur td{background:#fff5d6;font-weight:700}
+.wkt-wrap tr:hover td{background:#f8fafc}
+.wkt-wrap tr.cur:hover td{background:#ffefc4}
+.wkt-wrap td.plan{color:var(--plan-d)}
+.wkt-wrap td.real{color:var(--actual-d)}
+.wkt-wrap td.dev-p{color:var(--plan-d);font-weight:700}
+.wkt-wrap td.dev-n{color:var(--actual-d);font-weight:700}
+.wkt-wrap td.dev-w{color:#92400e;font-weight:700}
+.wkt-wrap td.empty{color:var(--ink-4);font-style:italic;font-weight:400}
+.wkt-wrap input.cell{width:100%;background:#fff8ec;border:1px dashed var(--orange);font:inherit;color:inherit;
+  text-align:center;padding:3px 4px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.wkt-wrap input.cell:focus{background:#fff5d6;outline:1px solid var(--orange);border-style:solid}
+
+/* ═══ MODALS ═══ */
+.mbg{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(13,21,32,.78);z-index:2000;
+  display:none;align-items:center;justify-content:center;padding:20px}
+.mbg.on{display:flex}
+.md{background:#fff;border-radius:10px;padding:20px 24px;max-width:520px;width:100%;
+  box-shadow:0 22px 64px rgba(0,0,0,.4);max-height:90vh;overflow-y:auto}
+.md-t{font-size:16px;color:var(--navy);letter-spacing:.5px;font-weight:700;margin-bottom:12px;
+  padding-bottom:10px;border-bottom:2px solid var(--orange);text-transform:uppercase}
+.md-body{font-size:11.5px;color:var(--ink-2);line-height:1.55}
+.md-body p{margin-bottom:8px}
+.md-body code{background:#f0f4f8;padding:2px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--navy)}
+.md-body ul{margin:6px 0 8px 18px}
+.md-body li{margin-bottom:3px}
+.ma{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.mb{padding:8px 18px;border:none;border-radius:5px;font-family:inherit;font-size:11.5px;font-weight:700;
+  cursor:pointer;letter-spacing:.4px;transition:.15s}
+.mb:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.mb-o{background:var(--orange);color:#fff}
+.mb-d{background:var(--border);color:var(--ink-2)}
+.mb-r{background:var(--actual);color:#fff}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:var(--navy-d);color:#fff;
+  padding:11px 22px;border-radius:6px;font-size:11.5px;font-weight:600;letter-spacing:.4px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:3000;opacity:0;transition:opacity .25s;pointer-events:none;border-left:3px solid var(--orange)}
+#toast.on{opacity:1}
+#toast.success{border-left-color:var(--plan)}
+#toast.error{border-left-color:var(--actual)}
+
+/* ── EDIT MODE INDICATORS ── */
+.edit-only{display:none}
+body.editing .edit-only{display:inline-flex}
+body.editing .editable{cursor:pointer}
+
+/* ═══ PRINT ═══ */
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{background:#fff!important}
+  #ctrl,#navStrip,#bkPanel,.mbg,#toast{display:none!important}
+  #pagesWrap{padding:0!important;gap:0!important}
+  .psw{transform:none!important;page-break-after:always;page-break-inside:avoid;margin:0!important;break-after:page}
+  .psw:last-child{page-break-after:auto}
+  .sp{box-shadow:none!important;width:1122px!important;height:794px!important}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
+  tr[style*="display:none"]{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- CONTROL PANEL -->
+<div id="ctrl">
+  <div class="ct">MWD · Sarana Olahraga</div>
+  <div class="csep"></div>
+  <span class="clbl">Minggu</span>
+  <select id="wkSel" class="ci" style="min-width:170px"></select>
+  <div class="csep"></div>
+  <span class="pb" id="rptBadge">W42 · 13–19 Mei 2026</span>
+  <div class="csep"></div>
+  <button class="cb cb-b" id="etBtn" onclick="toggleEdit()">Mode Edit</button>
+  <button class="cb cb-g" onclick="saveState()">Simpan</button>
+  <button class="cb cb-n" onclick="document.getElementById('xlsxInput').click()">Import Excel</button>
+  <button class="cb cb-b" onclick="exportJSON()">Export JSON</button>
+  <button class="cb cb-b" onclick="document.getElementById('jsonInput').click()">Import JSON</button>
+  <button class="cb cb-b" onclick="downloadTemplate()">Template</button>
+  <div class="csep"></div>
+  <button class="cb cb-b" onclick="window.print()">Print</button>
+  <button class="cb cb-b" onclick="toggleBackup()">Riwayat</button>
+  <button class="cb cb-r" onclick="resetData()">Reset</button>
+  <input type="file" id="xlsxInput" accept=".xlsx,.xls" style="display:none" onchange="importExcel(event)">
+  <input type="file" id="jsonInput" accept=".json" style="display:none" onchange="importJSON(event)">
+</div>
+
+<!-- BACKUP PANEL -->
+<div id="bkPanel">
+  <div class="bph">
+    <span>Riwayat Snapshot</span>
+    <span class="x" onclick="toggleBackup()">×</span>
+  </div>
+  <div id="bkList"></div>
+</div>
+
+<!-- NAV STRIP -->
+<div id="navStrip">
+  <button class="nv-item cur" data-target="0">P1</button>
+  <button class="nv-item" data-target="1">P2</button>
+  <button class="nv-item" data-target="2">P3</button>
+  <button class="nv-item" data-target="3">P4</button>
+  <button class="nv-item" data-target="4">P5</button>
+  <button class="nv-item" data-target="5">P6</button>
+  <button class="nv-item" data-target="6">P7</button>
+  <button class="nv-item" data-target="7">P8</button>
+</div>
+
+<!-- PAGES -->
+<div id="pagesWrap"></div>
+
+<!-- INFO MODAL -->
+<div class="mbg" id="mInfo">
+  <div class="md">
+    <div class="md-t" id="mInfoT">Info</div>
+    <div class="md-body" id="mInfoB"></div>
+    <div class="ma">
+      <button class="mb mb-d" onclick="closeModal('mInfo')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="mbg" id="mConfirm">
+  <div class="md">
+    <div class="md-t" id="mConfirmT">Konfirmasi</div>
+    <div class="md-body" id="mConfirmB"></div>
+    <div class="ma">
+      <button class="mb mb-d" onclick="closeModal('mConfirm')">Batal</button>
+      <button class="mb mb-o" id="mConfirmOk">Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   EMBEDDED DATA & STATE
+═══════════════════════════════════════════════════ */
+const ORIGINAL_SCURVE = {"procurement":{"general":{"name":"Procurement General","weeks":["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12","W13","W14","W15","W16","W17","W18","W19","W20","W21","W22","W23","W24","W25","W26","W27","W28","W29","W30","W31","W32","W33","W34","W35","W36","W37","W38","W39","W40","W41","W42","W43","W44","W45","W46","W47","W48"],"dateStart":["2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-01","2025-10-08","2025-10-15","2025-10-22","2025-10-29","2025-11-05","2025-11-12","2025-11-19","2025-11-26","2025-12-03","2025-12-10","2025-12-17","2025-12-24","2025-12-31","2026-01-07","2026-01-14","2026-01-21","2026-01-28","2026-02-04","2026-02-11","2026-02-18","2026-02-25","2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24"],"dateEnd":["2025-08-05","2025-08-12","2025-08-19","2025-08-26","2025-09-02","2025-09-09","2025-09-16","2025-09-23","2025-09-30","2025-10-07","2025-10-14","2025-10-21","2025-10-28","2025-11-04","2025-11-11","2025-11-18","2025-11-25","2025-12-02","2025-12-09","2025-12-16","2025-12-23","2025-12-30","2026-01-06","2026-01-13","2026-01-20","2026-01-27","2026-02-03","2026-02-10","2026-02-17","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-07","2026-04-14","2026-04-21","2026-04-28","2026-05-05","2026-05-12","2026-05-19","2026-05-26","2026-06-02","2026-06-09","2026-06-16","2026-06-23","2026-06-30"],"planWeekly":[0.0,0.0,0.0,0.0,0.0363,0.0,0.0607,0.0157,1.5096,0.0,4.6751,0.2643,0.0384,1.2396,0.3321,0.9973,18.2532,0.5809,0.671,4.5839,0.4144,2.6064,4.5878,1.8711,2.6409,3.6167,4.2176,4.0368,3.8618,1.703,1.0213,1.8693,3.2747,0.0,9.9533,8.7741,6.4466,3.4663,1.7298,0.5121,0.138,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"planKum":[0.0,0.0,0.0,0.0,0.0363,0.0363,0.097,0.1127,1.6224,1.6224,6.2974,6.5618,6.6002,7.8398,8.1719,9.1692,27.4224,28.0033,28.6742,33.2581,33.6725,36.2789,40.8667,42.7378,45.3787,48.9954,53.213,57.2498,61.1116,62.8146,63.8359,65.7052,68.9798,68.9798,78.9331,87.7072,94.1538,97.6201,99.3499,99.862,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"realWeekly":[0.0,0.0,0.0,0.0,0.0261,0.0,0.0437,0.0113,1.0869,0.0,3.3871,0.1903,0.0277,0.8887,1.2932,0.7475,18.1609,0.9111,0.5267,5.8474,4.3002,9.1318,0.0,0.0,0.0,0.0,0.0029,0.0964,0.0029,0.0045,0.3797,0.0,1.1962,0.1017,0.3293,2.2473,1.0173,0.0402,0.4428,0.9889,0.7535,2.0052,0.0,0.0,0.0,0.0,0.0,0.0],"realKum":[0.0,0.0,0.0,0.0,0.0363,0.0363,0.097,0.1127,1.6224,1.6224,6.3267,6.591,6.6294,7.8637,9.6598,10.698,35.9214,37.1868,37.9183,46.0396,52.0121,64.6951,64.6951,64.6951,64.6951,64.6951,64.6991,64.8329,64.8369,64.8431,65.3704,65.3704,67.0318,67.1731,67.6306,70.7517,72.1646,72.2205,72.8355,74.2089,75.2555,78.0405,null,null,0.0,0.0,0.0,0.0]},"tenis":{"name":"Procurement Tenis","weeks":["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12","W13","W14","W15","W16","W17","W18","W19","W20","W21","W22","W23","W24","W25","W26","W27","W28","W29","W30","W31","W32","W33","W34","W35","W36","W37","W38","W39","W40","W41","W42","W43","W44","W45","W46","W47","W48"],"dateStart":["2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-01","2025-10-08","2025-10-15","2025-10-22","2025-10-29","2025-11-05","2025-11-12","2025-11-19","2025-11-26","2025-12-03","2025-12-10","2025-12-17","2025-12-24","2025-12-31","2026-01-07","2026-01-14","2026-01-21","2026-01-28","2026-02-04","2026-02-11","2026-02-18","2026-02-25","2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24"],"dateEnd":["2025-08-05","2025-08-12","2025-08-19","2025-08-26","2025-09-02","2025-09-09","2025-09-16","2025-09-23","2025-09-30","2025-10-07","2025-10-14","2025-10-21","2025-10-28","2025-11-04","2025-11-11","2025-11-18","2025-11-25","2025-12-02","2025-12-09","2025-12-16","2025-12-23","2025-12-30","2026-01-06","2026-01-13","2026-01-20","2026-01-27","2026-02-03","2026-02-10","2026-02-17","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-07","2026-04-14","2026-04-21","2026-04-28","2026-05-05","2026-05-12","2026-05-19","2026-05-26","2026-06-02","2026-06-09","2026-06-16","2026-06-23","2026-06-30"],"planWeekly":[0.0,0.0,0.0,0.0,0.1089,0.0,0.0,0.0,1.9626,0.0,7.9851,0.5856,0.1153,0.4734,0.5856,2.3229,9.3225,1.1508,1.7486,5.8639,0.4633,4.066,3.758,0.4013,1.926,3.0333,7.3892,4.2411,3.2647,1.6684,2.6799,2.1592,6.2367,0.0,8.7108,9.6642,3.5243,2.4509,2.1377,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"planKum":[0.0,0.0,0.0,0.0,0.1089,0.1089,0.1089,0.1089,2.0715,2.0715,10.0566,10.6422,10.7575,11.2308,11.8164,14.1393,23.4617,24.6126,26.3612,32.225,32.6884,36.7544,40.5124,40.9137,42.8397,45.873,53.2622,57.5033,60.7679,62.4363,65.1161,67.2754,73.5121,73.5121,82.2229,91.8871,95.4114,97.8623,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"realWeekly":[0.0,0.0,0.0,0.0,0.0784,0.0,0.0,0.0,1.4131,0.0,5.7492,0.4215,0.083,0.3408,3.5558,1.6726,6.7084,2.7332,1.3516,11.6731,5.9312,7.2144,0.0,0.0,0.0,0.0,0.0086,0.0086,0.0086,0.0086,0.0,0.0,0.0,0.3052,0.988,1.9697,1.5466,0.1206,0.1424,0.0,0.4794,0.0968,0.0,0.0,0.0,0.0,0.0,0.0],"realKum":[0.0,0.0,0.0,0.0,0.1089,0.1089,0.1089,0.1089,2.0715,2.0715,10.0566,10.642,10.7573,11.2307,16.1693,18.4924,27.8096,31.6057,33.483,49.6956,57.9334,67.9534,67.9534,67.9534,67.9534,67.9534,67.9653,67.9772,67.9891,68.001,68.001,68.001,68.001,68.4249,69.7972,72.5329,74.681,74.8485,75.0462,75.0462,75.7121,75.8466,null,null,0.0,0.0,0.0,0.0]},"basket":{"name":"Procurement Basket","weeks":["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12","W13","W14","W15","W16","W17","W18","W19","W20","W21","W22","W23","W24","W25","W26","W27","W28","W29","W30","W31","W32","W33","W34","W35","W36","W37","W38","W39","W40","W41","W42","W43","W44","W45","W46","W47","W48"],"dateStart":["2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-01","2025-10-08","2025-10-15","2025-10-22","2025-10-29","2025-11-05","2025-11-12","2025-11-19","2025-11-26","2025-12-03","2025-12-10","2025-12-17","2025-12-24","2025-12-31","2026-01-07","2026-01-14","2026-01-21","2026-01-28","2026-02-04","2026-02-11","2026-02-18","2026-02-25","2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24"],"dateEnd":["2025-08-05","2025-08-12","2025-08-19","2025-08-26","2025-09-02","2025-09-09","2025-09-16","2025-09-23","2025-09-30","2025-10-07","2025-10-14","2025-10-21","2025-10-28","2025-11-04","2025-11-11","2025-11-18","2025-11-25","2025-12-02","2025-12-09","2025-12-16","2025-12-23","2025-12-30","2026-01-06","2026-01-13","2026-01-20","2026-01-27","2026-02-03","2026-02-10","2026-02-17","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-07","2026-04-14","2026-04-21","2026-04-28","2026-05-05","2026-05-12","2026-05-19","2026-05-26","2026-06-02","2026-06-09","2026-06-16","2026-06-23","2026-06-30"],"planWeekly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0471,1.6165,0.0,2.361,0.2074,0.0,1.9553,0.0037,0.1977,31.5164,0.0,0.0112,3.7491,0.5427,0.0974,0.113,4.6737,5.689,7.1731,0.3882,2.9392,5.1932,2.2366,0.3839,2.1054,2.2312,0.0,12.3292,4.6468,3.1457,3.6695,0.7768,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"planKum":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0471,1.6636,1.6636,4.0246,4.232,4.232,6.1873,6.1911,6.3888,37.9052,37.9052,37.9164,41.6655,42.2082,42.3057,42.4187,47.0923,52.7813,59.9544,60.3426,63.2818,68.475,70.7116,71.0955,73.2009,75.4321,75.4321,87.7613,92.408,95.5537,99.2232,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"realWeekly":[0.0,0.0,0.0,0.0,0.0784,0.0,0.0,0.0,1.4131,0.0,5.7492,0.4215,0.083,0.3408,3.5558,1.6726,6.7084,2.7332,1.3516,11.6731,5.9312,7.2144,0.0,0.0,0.0,0.0,0.0086,0.0086,0.0086,0.0086,0.0,0.0,0.0,0.3052,0.988,1.9697,1.5466,0.1206,0.1424,0.0,0.4794,0.0968,0.0,0.0,0.0,0.0,0.0,0.0],"realKum":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0471,1.6636,1.6636,4.0246,4.232,4.232,6.1713,6.214,6.5341,46.5286,46.5286,46.5398,50.2889,56.2693,78.4635,78.4635,78.4635,78.4635,78.4635,78.4635,78.8532,78.8532,78.8599,80.4419,80.4419,85.4261,85.4261,85.4261,86.0675,86.643,86.643,86.7635,86.7635,87.5224,90.4514,null,null,0.0,0.0,0.0,0.0]},"voli":{"name":"Procurement Voli","weeks":["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12","W13","W14","W15","W16","W17","W18","W19","W20","W21","W22","W23","W24","W25","W26","W27","W28","W29","W30","W31","W32","W33","W34","W35","W36","W37","W38","W39","W40","W41","W42","W43","W44","W45","W46","W47","W48"],"dateStart":["2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-01","2025-10-08","2025-10-15","2025-10-22","2025-10-29","2025-11-05","2025-11-12","2025-11-19","2025-11-26","2025-12-03","2025-12-10","2025-12-17","2025-12-24","2025-12-31","2026-01-07","2026-01-14","2026-01-21","2026-01-28","2026-02-04","2026-02-11","2026-02-18","2026-02-25","2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24"],"dateEnd":["2025-08-05","2025-08-12","2025-08-19","2025-08-26","2025-09-02","2025-09-09","2025-09-16","2025-09-23","2025-09-30","2025-10-07","2025-10-14","2025-10-21","2025-10-28","2025-11-04","2025-11-11","2025-11-18","2025-11-25","2025-12-02","2025-12-09","2025-12-16","2025-12-23","2025-12-30","2026-01-06","2026-01-13","2026-01-20","2026-01-27","2026-02-03","2026-02-10","2026-02-17","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-07","2026-04-14","2026-04-21","2026-04-28","2026-05-05","2026-05-12","2026-05-19","2026-05-26","2026-06-02","2026-06-09","2026-06-16","2026-06-23","2026-06-30"],"planWeekly":[0.0,0.0,0.0,0.0,0.0,0.0,0.1822,0.0,0.9498,0.0,3.6791,0.0,0.0,1.2902,0.4068,0.4714,13.9206,0.5919,0.253,4.1388,0.2371,3.6557,9.8924,0.5385,0.3076,0.6437,4.8753,4.9302,3.1275,1.204,0.0,1.3433,1.356,0.0,8.8199,12.0113,12.6698,4.2786,2.2749,1.5363,0.414,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"planKum":[0.0,0.0,0.0,0.0,0.0,0.0,0.1822,0.1822,1.132,1.132,4.8111,4.8111,4.8111,6.1013,6.5082,6.9795,20.9001,21.492,21.7451,25.8839,26.121,29.7767,39.6691,40.2076,40.5152,41.1589,46.0342,50.9645,54.092,55.296,55.296,56.6392,57.9953,57.9953,66.8152,78.8265,91.4963,95.7748,98.0497,99.586,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"realWeekly":[0.0,0.0,0.0,0.0,0.0,0.0,0.1312,0.0,0.6838,0.0,2.7123,0.0,0.0,0.929,0.2929,0.3394,18.9782,0.0,0.2202,3.1696,2.6634,4.2012,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,4.3103,1.0908,0.0,1.0993,2.9666,1.2348,3.81,0.0,0.0,0.0,0.0,0.0,0.0],"realKum":[0.0,0.0,0.0,0.0,0.0,0.0,0.1822,0.1822,1.132,1.132,4.899,4.899,4.899,6.1893,6.5961,7.0675,33.4261,33.4261,33.732,38.1343,41.8335,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,47.6684,53.6549,55.17,55.17,56.6967,60.817,62.5319,67.8236,null,null,0.0,0.0,0.0,0.0]}},"construction":{"tenis":{"name":"Construction Tenis","weeks":["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12","W13","W14","W15","W16","W17","W18","W19","W20","W21","W22","W23","W24","W25","W26","W27","W28","W29","W30","W31","W32","W33","W34","W35","W36","W37","W38","W39","W40","W41","W42","W43","W44","W45","W46","W47","W48"],"dateStart":["2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-01","2025-10-08","2025-10-15","2025-10-22","2025-10-29","2025-11-05","2025-11-12","2025-11-19","2025-11-26","2025-12-03","2025-12-10","2025-12-17","2025-12-24","2025-12-31","2026-01-07","2026-01-14","2026-01-21","2026-01-28","2026-02-04","2026-02-11","2026-02-18","2026-02-25","2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24"],"dateEnd":["2025-08-05","2025-08-12","2025-08-19","2025-08-26","2025-09-02","2025-09-09","2025-09-16","2025-09-23","2025-09-30","2025-10-07","2025-10-14","2025-10-21","2025-10-28","2025-11-04","2025-11-11","2025-11-18","2025-11-25","2025-12-02","2025-12-09","2025-12-16","2025-12-23","2025-12-30","2026-01-06","2026-01-13","2026-01-20","2026-01-27","2026-02-03","2026-02-10","2026-02-17","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-07","2026-04-14","2026-04-21","2026-04-28","2026-05-05","2026-05-12","2026-05-19","2026-05-26","2026-06-02","2026-06-09","2026-06-16","2026-06-23","2026-06-30"],"planWeekly":[0.0,0.0,0.0,12.9968,0.2126,0.3479,0.6032,0.0,1.8388,0.0,4.4365,0.6335,1.5984,0.4121,0.808,1.0253,6.5029,0.5108,2.4482,5.3343,0.0717,0.2821,2.5576,4.0456,1.2411,0.5321,10.8915,6.4,1.6256,0.7051,0.7948,1.9677,4.9412,0.0,7.8436,7.9383,3.0949,2.4102,2.9473,0.0,0.0,0.0,0.0,0.0,null,null,null,null],"planKum":[0.0,0.0,0.0,12.9968,13.2095,13.5574,14.1606,14.1606,15.9994,15.9994,20.4359,21.0694,22.6679,23.08,23.888,24.9133,31.4162,31.927,34.3752,39.7095,39.7812,40.0633,42.6209,46.6664,47.9076,48.4397,59.3312,65.7312,67.3568,68.0619,68.8567,70.8245,75.7657,75.7657,83.6093,91.5476,94.6425,97.0527,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"realWeekly":[0.0071,0.0071,0.0071,13.0044,0.2322,0.355,0.6103,0.0071,1.8455,0.0071,4.4511,0.6405,1.6056,0.4192,0.8151,1.0325,8.2008,1.2995,4.1013,11.2435,8.5278,9.6841,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,0.0071,4.4213,0.0071,3.9161,0.0071,1.5395,1.59,null,null,null,null,null,null],"realKum":[0.0071,0.0142,0.0213,13.0257,13.2579,13.6129,14.2233,14.2304,16.0758,16.0829,20.534,21.1745,22.7801,23.1993,24.0145,25.047,33.2477,34.5472,38.6485,49.8919,58.4197,68.1037,68.1108,68.1179,68.125,68.1322,68.1393,68.1464,68.1535,68.1606,68.1677,68.1748,68.1819,68.189,68.1961,68.2032,72.6244,72.6315,76.5477,76.5548,78.0943,79.6843,null,null,null,null,null,null]},"basket":{"name":"Construction Basket","weeks":["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12","W13","W14","W15","W16","W17","W18","W19","W20","W21","W22","W23","W24","W25","W26","W27","W28","W29","W30","W31","W32","W33","W34","W35","W36","W37","W38","W39","W40","W41","W42","W43","W44","W45","W46","W47","W48"],"dateStart":["2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-01","2025-10-08","2025-10-15","2025-10-22","2025-10-29","2025-11-05","2025-11-12","2025-11-19","2025-11-26","2025-12-03","2025-12-10","2025-12-17","2025-12-24","2025-12-31","2026-01-07","2026-01-14","2026-01-21","2026-01-28","2026-02-04","2026-02-11","2026-02-18","2026-02-25","2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24"],"dateEnd":["2025-08-05","2025-08-12","2025-08-19","2025-08-26","2025-09-02","2025-09-09","2025-09-16","2025-09-23","2025-09-30","2025-10-07","2025-10-14","2025-10-21","2025-10-28","2025-11-04","2025-11-11","2025-11-18","2025-11-25","2025-12-02","2025-12-09","2025-12-16","2025-12-23","2025-12-30","2026-01-06","2026-01-13","2026-01-20","2026-01-27","2026-02-03","2026-02-10","2026-02-17","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-07","2026-04-14","2026-04-21","2026-04-28","2026-05-05","2026-05-12","2026-05-19","2026-05-26","2026-06-02","2026-06-09","2026-06-16","2026-06-23","2026-06-30"],"planWeekly":[0.0,0.0,0.0,3.8138,0.0,0.0,0.0,0.572,1.7217,0.0,1.0766,0.6883,0.0,0.4004,1.0526,0.6092,11.201,0.0,0.0508,7.6413,0.0149,3.6286,7.2527,0.8912,1.1016,1.5792,0.9258,5.842,10.7468,0.5367,5.4505,3.9095,4.1117,0.0,6.8822,5.4909,4.1347,5.4585,3.2148,0.0,0.0,0.0,0.0,0.0,null,null,null,null],"planKum":[0.0,0.0,0.0,3.8138,3.8138,3.8138,3.8138,4.3858,6.1075,6.1075,7.1842,7.8724,7.8724,8.2728,9.3254,9.9346,21.1356,21.1356,21.1863,28.8277,28.8426,32.4712,39.7239,40.6151,41.7167,43.2958,44.2216,50.0636,60.8105,61.3472,66.7977,70.7072,74.8188,74.8188,81.7011,87.1919,91.3267,96.7852,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"realWeekly":[0.0,0.0,0.0,3.8145,0.0,0.0,0.0,0.572,1.721,0.0,1.4626,0.6882,0.0,0.513,1.0556,0.6109,17.7535,0.0,0.1185,7.6413,1.3084,13.5164,0.0,0.0,0.0,0.0,0.0,0.8339,0.0,0.0117,0.0,2.1183,0.0,0.0,5.5147,8.5158,9.7399,0.0,0.6058,5.184,1.792,1.3485,null,null,null,null,null,null],"realKum":[0.0,0.0,0.0,3.8145,3.8145,3.8145,3.8145,4.3865,6.1075,6.1075,7.5701,8.2583,8.2583,8.7713,9.8268,10.4377,28.1912,28.1912,28.3097,35.951,37.2594,50.7758,50.7758,50.7758,50.7758,50.7758,50.7758,51.6097,51.6097,51.6214,51.6214,53.7397,53.7397,53.7397,59.2545,67.7702,77.5102,77.5102,78.116,83.3,85.092,86.4405,null,null,null,null,null,null]},"voli":{"name":"Construction Voli","weeks":["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12","W13","W14","W15","W16","W17","W18","W19","W20","W21","W22","W23","W24","W25","W26","W27","W28","W29","W30","W31","W32","W33","W34","W35","W36","W37","W38","W39","W40","W41","W42","W43","W44","W45","W46","W47","W48"],"dateStart":["2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-01","2025-10-08","2025-10-15","2025-10-22","2025-10-29","2025-11-05","2025-11-12","2025-11-19","2025-11-26","2025-12-03","2025-12-10","2025-12-17","2025-12-24","2025-12-31","2026-01-07","2026-01-14","2026-01-21","2026-01-28","2026-02-04","2026-02-11","2026-02-18","2026-02-25","2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24"],"dateEnd":["2025-08-05","2025-08-12","2025-08-19","2025-08-26","2025-09-02","2025-09-09","2025-09-16","2025-09-23","2025-09-30","2025-10-07","2025-10-14","2025-10-21","2025-10-28","2025-11-04","2025-11-11","2025-11-18","2025-11-25","2025-12-02","2025-12-09","2025-12-16","2025-12-23","2025-12-30","2026-01-06","2026-01-13","2026-01-20","2026-01-27","2026-02-03","2026-02-10","2026-02-17","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-07","2026-04-14","2026-04-21","2026-04-28","2026-05-05","2026-05-12","2026-05-19","2026-05-26","2026-06-02","2026-06-09","2026-06-16","2026-06-23","2026-06-30"],"planWeekly":[0.0,0.0,0.0,0.0653,0.0,0.0,0.192,0.0,0.5938,0.0,3.0731,0.0,0.0,0.7881,0.4198,0.2952,18.477,3.7514,0.2494,1.0746,0.3382,2.1791,3.2783,5.9982,0.5464,0.0,12.7333,2.6518,3.4994,0.0659,0.3957,1.4544,2.4645,0.0,8.4925,8.7743,9.7717,4.1577,0.6364,1.1831,2.3997,0.0,0.0,0.0,null,null,null,null],"planKum":[0.0,0.0,0.0,0.0653,0.0653,0.0653,0.2573,0.2573,0.851,0.851,3.9242,3.9242,3.9242,4.7123,5.1322,5.4274,23.9043,27.6558,27.9052,28.9797,29.3179,31.497,34.7752,40.7734,41.3198,41.3198,54.053,56.7048,60.2042,60.27,60.6657,62.1202,64.5847,64.5847,73.0772,81.8515,91.6231,95.7808,96.4171,97.6003,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"realWeekly":[0.0038,0.0038,0.0038,0.0691,0.0038,0.0038,0.1958,0.0038,0.5976,0.0038,3.2872,0.0038,0.0038,0.7919,0.2669,0.2366,22.2552,0.0038,0.1315,5.7629,7.2184,10.8382,0.0038,0.0038,0.0038,0.0038,0.0038,0.0038,0.0038,0.0038,0.0038,0.0038,0.0038,0.0038,0.0174,3.7946,4.5387,0.3366,0.1413,4.0251,0.0139,3.7621,null,null,null,null,null,null],"realKum":[0.0038,0.0076,0.0114,0.0805,0.0843,0.0881,0.2839,0.2877,0.8852,0.889,4.1762,4.18,4.1838,4.9757,5.2426,5.4792,27.7344,27.7382,27.8696,33.6325,40.8509,51.6892,51.693,51.6968,51.7006,51.7044,51.7082,51.712,51.7158,51.7196,51.7234,51.7272,51.731,51.7348,51.7521,55.5467,60.0854,60.422,60.5633,64.5884,64.6023,68.3644,null,null,null,null,null,null]},"general":{"name":"Construction General (avg)","weeks":["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12","W13","W14","W15","W16","W17","W18","W19","W20","W21","W22","W23","W24","W25","W26","W27","W28","W29","W30","W31","W32","W33","W34","W35","W36","W37","W38","W39","W40","W41","W42","W43","W44","W45","W46","W47","W48"],"dateStart":["2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-01","2025-10-08","2025-10-15","2025-10-22","2025-10-29","2025-11-05","2025-11-12","2025-11-19","2025-11-26","2025-12-03","2025-12-10","2025-12-17","2025-12-24","2025-12-31","2026-01-07","2026-01-14","2026-01-21","2026-01-28","2026-02-04","2026-02-11","2026-02-18","2026-02-25","2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24"],"dateEnd":["2025-08-05","2025-08-12","2025-08-19","2025-08-26","2025-09-02","2025-09-09","2025-09-16","2025-09-23","2025-09-30","2025-10-07","2025-10-14","2025-10-21","2025-10-28","2025-11-04","2025-11-11","2025-11-18","2025-11-25","2025-12-02","2025-12-09","2025-12-16","2025-12-23","2025-12-30","2026-01-06","2026-01-13","2026-01-20","2026-01-27","2026-02-03","2026-02-10","2026-02-17","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-07","2026-04-14","2026-04-21","2026-04-28","2026-05-05","2026-05-12","2026-05-19","2026-05-26","2026-06-02","2026-06-09","2026-06-16","2026-06-23","2026-06-30"],"planWeekly":[0.0,0.0,0.0,5.6253,0.0709,0.116,0.2651,0.1907,1.3848,0.0,2.8621,0.4406,0.5328,0.5335,0.7601,0.6432,12.0603,1.4207,0.9161,4.6834,0.1416,2.0299,4.3629,3.645,0.963,0.7038,8.1835,4.9646,5.2906,0.4359,2.2137,2.4439,3.8391,0.0,7.7394,7.4012,5.6671,4.0088,2.2662,0.3944,0.7999,0.0,0.0,0.0,null,null,null,null],"planKum":[0.0,0.0,0.0,5.6253,5.6962,5.8122,6.0772,6.2679,7.6526,7.6526,10.5148,10.9553,11.4882,12.0217,12.7819,13.4251,25.4854,26.9061,27.8222,32.5056,32.6472,34.6772,39.04,42.685,43.648,44.3518,52.5353,57.4999,62.7905,63.2264,65.44,67.884,71.7231,71.7231,79.4625,86.8637,92.5308,96.5396,98.8057,99.2001,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"realWeekly":[0.0036,0.0036,0.0036,5.6293,0.0787,0.1196,0.2687,0.1943,1.388,0.0036,3.067,0.4442,0.5365,0.5747,0.7125,0.6267,16.0698,0.4344,1.4504,8.2159,5.6849,11.3462,0.0036,0.0036,0.0036,0.0036,0.0036,0.2816,0.0036,0.0075,0.0036,0.7097,0.0036,0.0036,1.8464,4.1058,6.2333,0.1146,1.5544,3.0721,1.1151,2.2335,null,null,null,null,null,null],"realKum":[0.0036,0.0073,0.0109,5.6402,5.7189,5.8385,6.1072,6.3015,7.6895,7.6931,10.7601,11.2043,11.7407,12.3154,13.028,13.6546,29.7244,30.1589,31.6093,39.8251,45.51,56.8562,56.8599,56.8635,56.8671,56.8708,56.8744,57.156,57.1597,57.1672,57.1708,57.8806,57.8842,57.8878,59.7342,63.84,70.0733,70.1879,71.7423,74.8144,75.9295,78.1631,null,null,null,null,null,null]}}};
+
+const WEEK_DATES = ORIGINAL_SCURVE.construction.tenis.weeks.map((w, i) => ({
+  week: w,
+  start: ORIGINAL_SCURVE.construction.tenis.dateStart[i],
+  end:   ORIGINAL_SCURVE.construction.tenis.dateEnd[i]
+}));
+
+const DEFAULT_META = {
+  version: 1,
+  project: "Pembangunan Tribun Tenis, Basket, Voli",
+  contractor: "PT Mega Perkasa Jaya",
+  owner: "PT Pupuk Kalimantan Timur",
+  location: "Zone III DW PT. Pupuk Kalimantan Timur",
+  spk: "500007572",
+  contractStart: "2025-07-30",
+  contractEnd: "2026-06-30",
+  currentWeek: 42,
+  reportDate: "2026-05-20"
+};
+
+function defaultState(){
+  return {
+    meta: { ...DEFAULT_META },
+    scurve: JSON.parse(JSON.stringify(ORIGINAL_SCURVE)),
+    weeklyOverview: {
+      overall:      { plan:100, actual:78.40, deviasi:-21.60 },
+      engineering:  { plan:100, actual:87.67, deviasi:-12.33 },
+      procurement:  { plan:100, actual:78.04, deviasi:-21.96 },
+      construction: { plan:100, actual:78.16, deviasi:-21.84 }
+    },
+    backups: { snapshots: [] }
+  };
+}
+
+let S = defaultState();
+let editMode = false;
+const chartInstances = {};
+let currentPage = 0;
+
+/* ═══════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════ */
+function fmt(v, d=2){
+  if(v === null || v === undefined || isNaN(v)) return '—';
+  return Number(v).toFixed(d);
+}
+function fmtPct(v, d=2){ return fmt(v, d) + '%'; }
+function fmtSigned(v, d=2){
+  if(v === null || v === undefined || isNaN(v)) return '—';
+  const n = Number(v);
+  return (n >= 0 ? '+' : '') + n.toFixed(d) + '%';
+}
+function fmtDateID(iso){
+  if(!iso) return '—';
+  const d = new Date(iso + 'T00:00:00');
+  const mn = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return d.getDate() + ' ' + mn[d.getMonth()] + ' ' + d.getFullYear();
+}
+function fmtDateShort(iso){
+  if(!iso) return '—';
+  const d = new Date(iso + 'T00:00:00');
+  const mn = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return d.getDate() + ' ' + mn[d.getMonth()];
+}
+function devClass(dev){
+  if(dev === null || isNaN(dev)) return 'zero';
+  if(dev >= 0) return 'pos';
+  if(dev > -5) return 'warn';
+  return 'neg';
+}
+function devCellClass(dev){
+  if(dev === null || isNaN(dev)) return '';
+  if(dev >= 0) return 'dev-p';
+  if(dev > -5) return 'dev-w';
+  return 'dev-n';
+}
+
+/* ═══════════════════════════════════════════════════
+   COMPUTED HELPERS
+═══════════════════════════════════════════════════ */
+function avgSeries(seriesArr, length){
+  const out = [];
+  for(let i=0;i<length;i++){
+    const vals = seriesArr.map(s => s[i]).filter(v => v !== null && v !== undefined && !isNaN(v));
+    out.push(vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null);
+  }
+  return out;
+}
+function recomputeGeneral(){
+  // Construction general = avg of tenis, basket, voli
+  const c = S.scurve.construction;
+  const n = c.tenis.weeks.length;
+  ['planWeekly','planKum','realWeekly','realKum'].forEach(f => {
+    c.general[f] = avgSeries([c.tenis[f], c.basket[f], c.voli[f]], n);
+  });
+}
+function getOverallSeries(){
+  // Overall = avg(procurement.general, construction.general)
+  const p = S.scurve.procurement.general;
+  const c = S.scurve.construction.general;
+  const n = p.weeks.length;
+  return {
+    weeks: p.weeks,
+    dateStart: p.dateStart,
+    dateEnd: p.dateEnd,
+    planWeekly: avgSeries([p.planWeekly, c.planWeekly], n),
+    planKum:    avgSeries([p.planKum,    c.planKum   ], n),
+    realWeekly: avgSeries([p.realWeekly, c.realWeekly], n),
+    realKum:    avgSeries([p.realKum,    c.realKum   ], n)
+  };
+}
+function getSeriesAtWeek(series, weekIdx){
+  return {
+    plan:   series.planKum[weekIdx] ?? null,
+    actual: series.realKum[weekIdx] ?? null
+  };
+}
+
+/* ═══════════════════════════════════════════════════
+   STORAGE & SNAPSHOTS
+═══════════════════════════════════════════════════ */
+const KEY_CURRENT = 'mwd_v1_current';
+const KEY_SNAPSHOT_PREFIX = 'mwd_v1_snapshot_';
+const MAX_SNAPSHOTS = 30;
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(KEY_CURRENT);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      // Sanity: ensure structure
+      if(parsed.scurve && parsed.meta){
+        S = parsed;
+        // Ensure backups exists
+        if(!S.backups) S.backups = { snapshots: [] };
+        recomputeGeneral();
+        return true;
+      }
+    }
+  }catch(e){ console.error('Load failed:', e); }
+  S = defaultState();
+  recomputeGeneral();
+  return false;
+}
+
+function saveState(skipSnapshot){
+  try{
+    recomputeGeneral();
+    recomputeOverview();
+    localStorage.setItem(KEY_CURRENT, JSON.stringify(S));
+    if(!skipSnapshot){
+      createSnapshot();
+    }
+    refreshAll();
+    toast('Data tersimpan', 'success');
+  }catch(e){
+    toast('Gagal menyimpan: ' + e.message, 'error');
+  }
+}
+
+function createSnapshot(){
+  try{
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2,'0');
+    const ts = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
+               '_' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    const key = KEY_SNAPSHOT_PREFIX + ts;
+
+    const overall = getOverallSeries();
+    const w = S.meta.currentWeek - 1;
+    const summary = {
+      week: S.meta.currentWeek,
+      reportDate: S.meta.reportDate,
+      overallPlan: overall.planKum[w],
+      overallActual: overall.realKum[w]
+    };
+
+    localStorage.setItem(key, JSON.stringify(S));
+    S.backups.snapshots.push({
+      key,
+      timestamp: now.toISOString(),
+      summary
+    });
+
+    // Cap snapshots
+    while(S.backups.snapshots.length > MAX_SNAPSHOTS){
+      const old = S.backups.snapshots.shift();
+      try{ localStorage.removeItem(old.key); }catch(e){}
+    }
+
+    localStorage.setItem(KEY_CURRENT, JSON.stringify(S));
+    refreshBackupList();
+  }catch(e){
+    console.error('Snapshot failed:', e);
+  }
+}
+
+function restoreSnapshot(key){
+  try{
+    const raw = localStorage.getItem(key);
+    if(!raw){ toast('Snapshot tidak ditemukan', 'error'); return; }
+    const parsed = JSON.parse(raw);
+    if(!parsed.scurve){ toast('Snapshot tidak valid', 'error'); return; }
+    confirmAction('Restore Snapshot',
+      'Memulihkan data dari snapshot akan menggantikan data saat ini. Snapshot lain tetap aman. Lanjutkan?',
+      () => {
+        // Preserve current backups list
+        const currentBackups = S.backups;
+        S = parsed;
+        S.backups = currentBackups;
+        recomputeGeneral();
+        recomputeOverview();
+        localStorage.setItem(KEY_CURRENT, JSON.stringify(S));
+        refreshAll();
+        toggleBackup();
+        toast('Snapshot dipulihkan', 'success');
+      });
+  }catch(e){
+    toast('Gagal memulihkan: ' + e.message, 'error');
+  }
+}
+
+function deleteSnapshot(key, ev){
+  ev.stopPropagation();
+  confirmAction('Hapus Snapshot',
+    'Snapshot ini akan dihapus permanen. Lanjutkan?',
+    () => {
+      try{ localStorage.removeItem(key); }catch(e){}
+      S.backups.snapshots = S.backups.snapshots.filter(s => s.key !== key);
+      localStorage.setItem(KEY_CURRENT, JSON.stringify(S));
+      refreshBackupList();
+      toast('Snapshot dihapus', 'success');
+    });
+}
+
+function refreshBackupList(){
+  const el = document.getElementById('bkList');
+  if(!S.backups.snapshots.length){
+    el.innerHTML = '<div style="font-size:10.5px;color:#666;padding:14px 4px;text-align:center">Belum ada snapshot tersimpan</div>';
+    return;
+  }
+  const sorted = [...S.backups.snapshots].reverse();
+  el.innerHTML = sorted.map(s => {
+    const dt = new Date(s.timestamp);
+    const pad = (n) => String(n).padStart(2,'0');
+    const dateStr = pad(dt.getDate()) + '/' + pad(dt.getMonth()+1) + '/' + dt.getFullYear();
+    const timeStr = pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ':' + pad(dt.getSeconds());
+    const sub = s.summary ?
+      `W${s.summary.week} · ${fmt(s.summary.overallActual)}% / ${fmt(s.summary.overallPlan)}%` :
+      '—';
+    return `<div class="bpi">
+      <div>
+        <div class="ts">${dateStr} ${timeStr}</div>
+        <span class="sub">${sub}</span>
+      </div>
+      <button class="rt" onclick="restoreSnapshot('${s.key}')">Restore</button>
+      <button class="dl" onclick="deleteSnapshot('${s.key}', event)" title="Hapus">×</button>
+    </div>`;
+  }).join('');
+}
+
+function toggleBackup(){
+  document.getElementById('bkPanel').classList.toggle('on');
+  refreshBackupList();
+}
+
+/* ═══════════════════════════════════════════════════
+   RECOMPUTE OVERVIEW (auto-sync procurement & construction from scurve data)
+   Overall & Engineering remain as fixed/editable values
+═══════════════════════════════════════════════════ */
+function recomputeOverview(){
+  const w = S.meta.currentWeek - 1;
+  const proc = S.scurve.procurement.general;
+  const cons = S.scurve.construction.general;
+
+  const setRow = (key, plan, actual) => {
+    S.weeklyOverview[key] = {
+      plan: plan !== null && !isNaN(plan) ? Number(plan.toFixed(2)) : 0,
+      actual: actual !== null && !isNaN(actual) ? Number(actual.toFixed(2)) : 0,
+      deviasi: plan !== null && actual !== null && !isNaN(plan) && !isNaN(actual)
+        ? Number((actual - plan).toFixed(2)) : 0
+    };
+  };
+  // Only auto-compute procurement and construction from scurve
+  setRow('procurement', proc.planKum[w], proc.realKum[w]);
+  setRow('construction', cons.planKum[w], cons.realKum[w]);
+  // overall and engineering are user-managed (locked); do NOT override
+  if(!S.weeklyOverview.overall) S.weeklyOverview.overall = { plan:100, actual:78.40, deviasi:-21.60 };
+  if(!S.weeklyOverview.engineering) S.weeklyOverview.engineering = { plan:100, actual:87.67, deviasi:-12.33 };
+}
+
+/* ═══════════════════════════════════════════════════
+   EXPORT / IMPORT JSON
+═══════════════════════════════════════════════════ */
+function exportJSON(){
+  try{
+    recomputeOverview();
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `MWD_W${S.meta.currentWeek}_${S.meta.reportDate}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('JSON di-export', 'success');
+  }catch(e){
+    toast('Export gagal: ' + e.message, 'error');
+  }
+}
+
+function importJSON(ev){
+  const f = ev.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = (e) => {
+    try{
+      const parsed = JSON.parse(e.target.result);
+      if(!parsed.scurve || !parsed.meta){
+        toast('File JSON tidak valid', 'error'); return;
+      }
+      confirmAction('Import JSON',
+        'Data saat ini akan diganti dengan data dari file JSON. Snapshot otomatis akan dibuat sebelum impor. Lanjutkan?',
+        () => {
+          createSnapshot();
+          S = parsed;
+          if(!S.backups) S.backups = { snapshots: [] };
+          recomputeGeneral();
+          recomputeOverview();
+          localStorage.setItem(KEY_CURRENT, JSON.stringify(S));
+          refreshAll();
+          toast('Import berhasil', 'success');
+        });
+    }catch(err){
+      toast('JSON tidak dapat dibaca: ' + err.message, 'error');
+    }
+  };
+  r.readAsText(f);
+  ev.target.value = '';
+}
+
+/* ═══════════════════════════════════════════════════
+   EXCEL IMPORT (SheetJS)
+═══════════════════════════════════════════════════ */
+function importExcel(ev){
+  const f = ev.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = (e) => {
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type:'array' });
+
+      // Validate sheets
+      const sheets = wb.SheetNames.map(s => s.toUpperCase());
+      const hasConst = sheets.includes('CONSTRUCTION');
+      const hasProc = sheets.includes('PROCUREMENT');
+      if(!hasConst && !hasProc){
+        toast('Excel harus berisi sheet CONSTRUCTION atau PROCUREMENT', 'error');
+        return;
+      }
+
+      const result = parseExcelWorkbook(wb);
+      if(!result.ok){
+        toast('Parsing gagal: ' + result.error, 'error');
+        return;
+      }
+
+      confirmAction('Import Excel',
+        `Akan mengimpor data: ${result.sections.join(', ')}. Data lama otomatis di-snapshot sebelum diganti. Lanjutkan?`,
+        () => {
+          createSnapshot();
+          // Apply parsed data
+          Object.entries(result.data).forEach(([epc, areas]) => {
+            Object.entries(areas).forEach(([area, series]) => {
+              if(S.scurve[epc] && S.scurve[epc][area]){
+                ['planWeekly','planKum','realWeekly','realKum'].forEach(f => {
+                  if(series[f]) S.scurve[epc][area][f] = series[f];
+                });
+              }
+            });
+          });
+          recomputeGeneral();
+          recomputeOverview();
+          localStorage.setItem(KEY_CURRENT, JSON.stringify(S));
+          refreshAll();
+          toast('Excel di-import (' + result.sections.length + ' section)', 'success');
+        });
+    }catch(err){
+      toast('Gagal baca Excel: ' + err.message, 'error');
+    }
+  };
+  r.readAsArrayBuffer(f);
+  ev.target.value = '';
+}
+
+function parseExcelWorkbook(wb){
+  const result = { ok: true, data: { procurement:{}, construction:{} }, sections: [], error: null };
+
+  // Helper: find section by name in sheet rows
+  function findSections(rows, prefix){
+    const sections = [];
+    rows.forEach((row, idx) => {
+      if(row[0] && typeof row[0] === 'string'){
+        const cell = row[0].toUpperCase().trim();
+        if(cell.startsWith(prefix)){
+          const rest = cell.replace(prefix, '').trim();
+          let area = null;
+          if(rest.includes('TENIS')) area = 'tenis';
+          else if(rest.includes('BASKET')) area = 'basket';
+          else if(rest.includes('VOLI')) area = 'voli';
+          else if(rest.includes('GENERAL') || rest.includes('TENIS, BASKET, VOLI')) area = 'general';
+          if(area) sections.push({ area, headerRow: idx });
+        }
+      }
+    });
+    return sections;
+  }
+
+  // Helper: extract series from section (4 rows after WEEK header)
+  function extractSection(rows, headerRow){
+    // Find WEEK row within next 6 rows
+    let weekRow = -1;
+    for(let i = headerRow; i < Math.min(headerRow+6, rows.length); i++){
+      if(rows[i] && rows[i][0] && String(rows[i][0]).toUpperCase().trim() === 'WEEK'){
+        weekRow = i; break;
+      }
+    }
+    if(weekRow === -1) return null;
+
+    // Collect week column indices
+    const weeks = [];
+    const weekIdx = [];
+    for(let c = 1; c < rows[weekRow].length; c++){
+      const v = rows[weekRow][c];
+      if(v && String(v).match(/^W\d+$/)){
+        weeks.push(String(v));
+        weekIdx.push(c);
+      } else break;
+    }
+    if(weeks.length < 10) return null;
+
+    // Rows: +1 plan weekly, +2 plan kum, +3 real weekly, +4 real kum
+    const readRow = (rowIdx) => {
+      if(!rows[rowIdx]) return weekIdx.map(()=>null);
+      return weekIdx.map(c => {
+        const v = rows[rowIdx][c];
+        if(v === null || v === undefined || v === '') return null;
+        const n = parseFloat(v);
+        return isNaN(n) ? null : Math.round(n * 10000) / 100; // fraction → percent, 2 decimals
+      });
+    };
+
+    return {
+      planWeekly: readRow(weekRow + 1),
+      planKum:    readRow(weekRow + 2),
+      realWeekly: readRow(weekRow + 3),
+      realKum:    readRow(weekRow + 4)
+    };
+  }
+
+  // Process each sheet
+  wb.SheetNames.forEach(sn => {
+    const ws = wb.Sheets[sn];
+    const rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:null, raw:true });
+    const upper = sn.toUpperCase();
+
+    if(upper === 'CONSTRUCTION'){
+      const sections = findSections(rows, 'CONSTRUCTION');
+      sections.forEach(sec => {
+        const data = extractSection(rows, sec.headerRow);
+        if(data){
+          result.data.construction[sec.area] = data;
+          result.sections.push('CONST/' + sec.area);
+        }
+      });
+    } else if(upper === 'PROCUREMENT'){
+      const sections = findSections(rows, 'PROCUREMENT');
+      sections.forEach(sec => {
+        const data = extractSection(rows, sec.headerRow);
+        if(data){
+          result.data.procurement[sec.area] = data;
+          result.sections.push('PROC/' + sec.area);
+        }
+      });
+    }
+  });
+
+  if(result.sections.length === 0){
+    result.ok = false;
+    result.error = 'Tidak ada section valid yang ditemukan';
+  }
+  return result;
+}
+
+/* ═══════════════════════════════════════════════════
+   DOWNLOAD EXCEL TEMPLATE
+═══════════════════════════════════════════════════ */
+function downloadTemplate(){
+  try{
+    const wb = XLSX.utils.book_new();
+    const weeks = WEEK_DATES.map(w => w.week);
+    const dateStarts = WEEK_DATES.map(w => w.start);
+    const dateEnds = WEEK_DATES.map(w => w.end);
+
+    function buildSheet(prefix){
+      const aoa = [];
+      const sections = prefix === 'CONSTRUCTION'
+        ? [['TENIS','tenis'],['BASKET','basket'],['VOLI','voli']]
+        : [['GENERAL (TENIS, BASKET, VOLI)','general'],['TENIS','tenis'],['BASKET','basket'],['VOLI','voli']];
+
+      sections.forEach(([label, key], idx) => {
+        if(idx > 0) aoa.push([]); // blank row
+        aoa.push([prefix + ' ' + label]);
+        aoa.push(['DATE', ...dateStarts.map(d => new Date(d))]);
+        aoa.push(['',     ...dateEnds.map(d => new Date(d))]);
+        aoa.push(['WEEK', ...weeks]);
+        const series = S.scurve[prefix.toLowerCase()][key];
+        aoa.push(['PROGRES PLAN ('     + prefix + ')', ...series.planWeekly.map(v => v === null ? '' : v/100)]);
+        aoa.push(['PROGRES PLAN KUMULATIVE (' + prefix + ')', ...series.planKum.map(v => v === null ? '' : v/100)]);
+        aoa.push(['PROGRES REALISASI (' + prefix + ')', ...series.realWeekly.map(v => v === null ? '' : v/100)]);
+        aoa.push(['PROGRES REALISASI KUMULATIVE (' + prefix + ')', ...series.realKum.map(v => v === null ? '' : v/100)]);
+      });
+      return XLSX.utils.aoa_to_sheet(aoa);
+    }
+
+    const wsConst = buildSheet('CONSTRUCTION');
+    const wsProc  = buildSheet('PROCUREMENT');
+    XLSX.utils.book_append_sheet(wb, wsConst, 'CONSTRUCTION');
+    XLSX.utils.book_append_sheet(wb, wsProc,  'PROCUREMENT');
+
+    XLSX.writeFile(wb, `Template_S-Curve_W${S.meta.currentWeek}.xlsx`);
+    toast('Template Excel diunduh', 'success');
+  }catch(e){
+    toast('Gagal membuat template: ' + e.message, 'error');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════════════ */
+function resetData(){
+  confirmAction('Reset Data',
+    'Semua data akan dikembalikan ke baseline awal. Snapshot otomatis akan dibuat sebelum reset agar data lama tetap bisa dipulihkan. Lanjutkan?',
+    () => {
+      createSnapshot();
+      const oldBackups = S.backups;
+      S = defaultState();
+      S.backups = oldBackups;
+      localStorage.setItem(KEY_CURRENT, JSON.stringify(S));
+      refreshAll();
+      toast('Data direset', 'success');
+    });
+}
+
+/* ═══════════════════════════════════════════════════
+   EDIT MODE
+═══════════════════════════════════════════════════ */
+function toggleEdit(){
+  editMode = !editMode;
+  const btn = document.getElementById('etBtn');
+  if(editMode){
+    btn.classList.add('on');
+    btn.textContent = 'Mode Edit · Aktif';
+    document.body.classList.add('editing');
+    toast('Mode edit aktif — angka di tabel mingguan bisa diubah', 'success');
+  } else {
+    btn.classList.remove('on');
+    btn.textContent = 'Mode Edit';
+    document.body.classList.remove('editing');
+    saveState();
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST & MODAL
+═══════════════════════════════════════════════════ */
+function toast(msg, type){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = '';
+  if(type) t.classList.add(type);
+  t.classList.add('on');
+  clearTimeout(t._to);
+  t._to = setTimeout(() => t.classList.remove('on'), 2800);
+}
+
+function openModal(id){ document.getElementById(id).classList.add('on'); }
+function closeModal(id){ document.getElementById(id).classList.remove('on'); }
+
+function confirmAction(title, body, onOk){
+  document.getElementById('mConfirmT').textContent = title;
+  document.getElementById('mConfirmB').textContent = body;
+  const okBtn = document.getElementById('mConfirmOk');
+  okBtn.onclick = () => { closeModal('mConfirm'); onOk(); };
+  openModal('mConfirm');
+}
+
+/* ═══════════════════════════════════════════════════
+   CHART HELPERS
+═══════════════════════════════════════════════════ */
+function destroyChart(id){
+  if(chartInstances[id]){
+    chartInstances[id].destroy();
+    delete chartInstances[id];
+  }
+}
+
+function buildChart(canvasId, config){
+  destroyChart(canvasId);
+  const el = document.getElementById(canvasId);
+  if(!el) return null;
+  const ctx = el.getContext('2d');
+  chartInstances[canvasId] = new Chart(ctx, config);
+  return chartInstances[canvasId];
+}
+
+// Standard combo chart (bar weekly + line cumulative)
+function makeComboConfig(series, opts = {}){
+  const labels = series.weeks;
+  const currentIdx = S.meta.currentWeek - 1;
+  const showWeeklyBars = opts.showBars !== false;
+  const showPlan = opts.showPlan !== false;
+  const showActual = opts.showActual !== false;
+  const small = opts.small || false;
+
+  // Plan: show all 48 weeks as-is
+  // Actual: clip to last non-null value (W42 = index 41)
+  let lastActual = -1;
+  for(let i = series.realKum.length-1; i >= 0; i--){
+    if(series.realKum[i] !== null && series.realKum[i] !== undefined && !isNaN(series.realKum[i])){ lastActual = i; break; }
+  }
+  const realKumClipped = series.realKum.map((v,i) => i <= lastActual ? v : null);
+  const realWeeklyClipped = series.realWeekly.map((v,i) => i <= lastActual ? v : null);
+
+  const datasets = [];
+
+  if(showWeeklyBars && showPlan){
+    datasets.push({
+      type:'bar', label:'Plan Weekly', data: series.planWeekly,
+      backgroundColor:'rgba(13,34,68,0.78)', borderColor:'rgba(13,34,68,1)', borderWidth:0,
+      borderRadius:2, maxBarThickness: small ? 4 : 10, order:3, yAxisID:'y'
+    });
+  }
+  if(showWeeklyBars && showActual){
+    datasets.push({
+      type:'bar', label:'Actual Weekly', data: realWeeklyClipped,
+      backgroundColor:'rgba(244,121,32,0.85)', borderColor:'rgba(200,89,10,1)', borderWidth:0,
+      borderRadius:2, maxBarThickness: small ? 4 : 10, order:2, yAxisID:'y'
+    });
+  }
+  if(showPlan){
+    datasets.push({
+      type:'line', label:'Plan Kum', data: series.planKum,
+      borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.06)',
+      borderWidth: small ? 1.8 : 2.4, pointRadius: small ? 0 : 2, pointHoverRadius: small ? 3 : 5,
+      pointBackgroundColor:'#10b981', pointBorderColor:'#fff', pointBorderWidth:1,
+      tension:0.25, order:1, yAxisID:'y', fill: opts.fillPlan ? true : false
+    });
+  }
+  if(showActual){
+    datasets.push({
+      type:'line', label:'Actual Kum', data: realKumClipped,
+      borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.08)',
+      borderWidth: small ? 1.8 : 2.4, pointRadius: small ? 0 : 2, pointHoverRadius: small ? 3 : 5,
+      pointBackgroundColor:'#ef4444', pointBorderColor:'#fff', pointBorderWidth:1,
+      tension:0.25, order:0, yAxisID:'y', spanGaps:false, fill: opts.fillActual ? true : false
+    });
+  }
+
+  const annotations = {};
+  if(opts.markCurrent !== false){
+    annotations.cur = {
+      type:'line', xMin: currentIdx, xMax: currentIdx,
+      borderColor:'rgba(244,121,32,0.7)', borderWidth: small ? 1 : 1.5, borderDash:[5,3],
+      label: !small ? {
+        display:true, content:'W' + S.meta.currentWeek, position:'start',
+        backgroundColor:'#f47920', color:'#fff',
+        font:{ family:'Trebuchet MS', weight:'700', size:9.5 },
+        padding:{ x:6, y:2 }, borderRadius:3, yAdjust:-6
+      } : { display: false }
+    };
+  }
+
+  return {
+    type:'bar',
+    data:{ labels, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{ duration:400 },
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{ display: false },
+        tooltip:{
+          enabled: !small,
+          backgroundColor:'#0d2244', titleColor:'#f47920',
+          titleFont:{ family:'Trebuchet MS', weight:'700', size:11 },
+          bodyFont:{ family:'JetBrains Mono', size:10.5 },
+          padding:10, cornerRadius:5, displayColors:true, boxPadding:4,
+          callbacks:{
+            title: (items) => {
+              const w = items[0].label;
+              const idx = labels.indexOf(w);
+              if(idx >= 0 && series.dateStart && series.dateStart[idx]){
+                return w + ' · ' + fmtDateShort(series.dateStart[idx]) + ' – ' + fmtDateShort(series.dateEnd[idx]);
+              }
+              return w;
+            },
+            label: (ctx) => {
+              const v = ctx.parsed.y;
+              return ctx.dataset.label + ': ' + (v !== null ? fmt(v) + '%' : '—');
+            }
+          }
+        },
+        annotation:{ annotations }
+      },
+      scales:{
+        y:{ beginAtZero:true, max:100,
+            ticks:{
+              callback:(v) => v + '%',
+              font:{ family:'JetBrains Mono', size: small ? 8 : 10 },
+              color:'#64748b',
+              maxTicksLimit: small ? 5 : 6
+            },
+            grid:{ color:'#f0f4f8', drawBorder:false }
+        },
+        x:{
+          ticks:{
+            font:{ family:'JetBrains Mono', size: small ? 7.5 : 9.5 },
+            color:'#64748b',
+            maxRotation:0, autoSkipPadding: small ? 12 : 5,
+            callback: function(v, i){ return labels[i] || ''; }
+          },
+          grid:{ display:false }
+        }
+      }
+    }
+  };
+}
+
+/* ═══════════════════════════════════════════════════
+   PAGE BUILDERS
+═══════════════════════════════════════════════════ */
+function pageHeader(){
+  return `<div class="ph">
+    <div class="ph-l">
+      <div class="ph-info">
+        <strong>PT MEGA PERKASA JAYA</strong>
+        Kontraktor Pelaksana — Jl. Belibis No. 6, Bontang, Kalimantan Timur, Indonesia 75333<br>
+        Telp/Fax: +62 548 303 6923 &nbsp;·&nbsp; Email: info@megaperkasajaya.com
+      </div>
+    </div>
+    <div class="ph-r">
+      <div class="pid">
+        <strong>${S.meta.owner}</strong>
+        <span>No SPK: ${S.meta.spk}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function titleBar(title, sub, badgeCtx){
+  let badges = '';
+  if(badgeCtx){
+    const devColor = badgeCtx.deviasi >= 0 ? '#10b981' : (badgeCtx.deviasi > -5 ? '#92400e' : '#ef4444');
+    badges = `
+    <div class="tb-badges">
+      <div class="tbb"><div class="bl">Plan</div><div class="bv">${fmt(badgeCtx.plan)}%</div></div>
+      <div class="tbb hl"><div class="bl">Actual</div><div class="bv">${fmt(badgeCtx.actual)}%</div></div>
+      <div class="tbb"><div class="bl">Deviasi</div><div class="bv" style="color:${devColor};font-size:16px">${fmtSigned(badgeCtx.deviasi)}</div></div>
+    </div>`;
+  }
+  return `<div class="tb">
+    <div class="tb-left">
+      <div class="tb-t">${title}</div>
+      <div class="tb-s">${sub}</div>
+    </div>
+    ${badges}
+  </div>`;
+}
+
+function dateStrip(extraNote){
+  const w = S.meta.currentWeek - 1;
+  const wd = WEEK_DATES[w];
+  const note = extraNote ? `<span>${extraNote}</span>` : '';
+  return `<div class="ds">
+    <span class="week-pill">W${S.meta.currentWeek}</span>
+    <span>Periode Laporan: <strong>${fmtDateID(wd.start)} – ${fmtDateID(wd.end)}</strong></span>
+    <span>Tanggal Update: <strong>${fmtDateID(S.meta.reportDate)}</strong></span>
+    ${note}
+  </div>`;
+}
+
+function pageFooter(n, total){
+  const overall = S.weeklyOverview.overall;
+  return `<div class="pf">
+    <div class="pf-info"><strong>${S.meta.project}</strong> · ${S.meta.location}</div>
+    <div class="pf-spacer"></div>
+    <div class="pf-prog">
+      <div class="pfp-block"><div class="pfp-lbl">Plan</div><div class="pfp-val blu">${fmt(overall.plan)}%</div></div>
+      <div class="pfp-sep"></div>
+      <div class="pfp-block"><div class="pfp-lbl">Actual</div><div class="pfp-val ora">${fmt(overall.actual)}%</div></div>
+      <div class="pfp-sep"></div>
+      <div class="pfp-block"><div class="pfp-lbl">Deviasi</div><div class="pfp-val ${overall.deviasi >= 0 ? 'blu' : 'ora'}">${fmtSigned(overall.deviasi)}</div></div>
+    </div>
+  </div>
+  <div class="pg-n">Hal. ${n} / ${total}</div>`;
+}
+
+/* ── P1 COVER ── */
+function buildCover(pgN, tot){
+  const o = S.weeklyOverview.overall;
+  const p = S.weeklyOverview.procurement;
+  const c = S.weeklyOverview.construction;
+  const psw = document.createElement('div'); psw.className = 'psw';
+  const el = document.createElement('div'); el.className = 'sp';
+  el.innerHTML = `
+    ${pageHeader()}
+    ${titleBar('PROGRESS PERFORMANCE <span>DASHBOARD</span>', 'Weekly Report — Sarana Olahraga · Pembangunan Tribun Tenis, Basket & Voli', null)}
+    ${dateStrip('Bahan Paparan: Owner PT Pupuk Kalimantan Timur')}
+    <div class="pgc">
+      <div class="cv-body">
+        <div class="cv-l">
+          <div>
+            <div class="cv-tt">PROJECT<br>SARANA<br><span>OLAHRAGA</span></div>
+            <div class="cv-sub">Laporan Weekly Progress Performance per ${fmtDateID(WEEK_DATES[S.meta.currentWeek - 1].end)} — Mencakup tracking Engineering, Procurement, dan Construction untuk 3 area kerja: Lapangan Tenis, Basket, dan Voli.</div>
+          </div>
+          <div class="cv-meta">
+            <div class="row"><span class="lbl">Pekerjaan</span><span class="val txt">${S.meta.project}</span></div>
+            <div class="row"><span class="lbl">Owner</span><span class="val txt">${S.meta.owner}</span></div>
+            <div class="row"><span class="lbl">Pelaksana</span><span class="val txt">${S.meta.contractor}</span></div>
+            <div class="row"><span class="lbl">Lokasi</span><span class="val txt">${S.meta.location}</span></div>
+            <div class="row"><span class="lbl">No. SPK</span><span class="val">${S.meta.spk}</span></div>
+            <div class="row"><span class="lbl">Durasi</span><span class="val">${fmtDateID(S.meta.contractStart)} — ${fmtDateID(S.meta.contractEnd)}</span></div>
+            <div class="row"><span class="lbl">Minggu Berjalan</span><span class="val">W${S.meta.currentWeek} dari 48</span></div>
+            <div class="row"><span class="lbl">Status</span><span class="val txt" style="color:${o.deviasi >= 0 ? 'var(--plan-d)' : o.deviasi > -5 ? '#92400e' : 'var(--actual-d)'}">${o.deviasi >= 0 ? 'On Track / Ahead' : o.deviasi > -5 ? 'Slight Delay' : 'Behind Schedule'}</span></div>
+          </div>
+        </div>
+        <div class="cv-r">
+          <div class="cv-kpi-grid">
+            <div class="cv-kpi over">
+              <div class="cv-kpi-lbl">Overall</div>
+              <div class="cv-kpi-val">${fmt(o.actual)}<span style="font-size:14px;color:var(--ink-3)">%</span></div>
+              <div class="cv-kpi-pa"><span class="pa-p">Plan ${fmt(o.plan)}%</span><span class="pa-a">Real ${fmt(o.actual)}%</span></div>
+              <div class="cv-kpi-dev ${devClass(o.deviasi)}">${fmtSigned(o.deviasi)}</div>
+            </div>
+            <div class="cv-kpi proc">
+              <div class="cv-kpi-lbl">Procurement</div>
+              <div class="cv-kpi-val">${fmt(p.actual)}<span style="font-size:14px;color:var(--ink-3)">%</span></div>
+              <div class="cv-kpi-pa"><span class="pa-p">Plan ${fmt(p.plan)}%</span><span class="pa-a">Real ${fmt(p.actual)}%</span></div>
+              <div class="cv-kpi-dev ${devClass(p.deviasi)}">${fmtSigned(p.deviasi)}</div>
+            </div>
+            <div class="cv-kpi cons">
+              <div class="cv-kpi-lbl">Construction</div>
+              <div class="cv-kpi-val">${fmt(c.actual)}<span style="font-size:14px;color:var(--ink-3)">%</span></div>
+              <div class="cv-kpi-pa"><span class="pa-p">Plan ${fmt(c.plan)}%</span><span class="pa-a">Real ${fmt(c.actual)}%</span></div>
+              <div class="cv-kpi-dev ${devClass(c.deviasi)}">${fmtSigned(c.deviasi)}</div>
+            </div>
+          </div>
+          <div class="cv-mini">
+            <div class="ttl">Preview S-Curve Overall</div>
+            <canvas id="chartCover"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    ${pageFooter(pgN, tot)}`;
+  psw.appendChild(el);
+  return psw;
+}
+
+/* ── P2 DASHBOARD OVERVIEW ── */
+function buildDashOverview(pgN, tot){
+  const o = S.weeklyOverview.overall;
+  const p = S.weeklyOverview.procurement;
+  const c = S.weeklyOverview.construction;
+  const psw = document.createElement('div'); psw.className = 'psw';
+  const el = document.createElement('div'); el.className = 'sp';
+  el.innerHTML = `
+    ${pageHeader()}
+    ${titleBar('DASHBOARD <span>OVERVIEW</span> S-CURVE', 'Cumulative & Weekly Performance — Procurement + Construction (Composite)', S.weeklyOverview.overall)}
+    ${dateStrip()}
+    <div class="pgc">
+      <div class="dash-grid">
+        <div class="dash-chart">
+          <div class="ttl">
+            <span>S-Curve Performance W1 — W48 · Overall Composite</span>
+            <span class="lgnd">
+              <span class="pk">Plan Kumulatif</span>
+              <span class="ak">Actual Kumulatif</span>
+              <span class="pw">Plan Weekly</span>
+              <span class="aw">Actual Weekly</span>
+            </span>
+          </div>
+          <canvas id="chartOverview"></canvas>
+        </div>
+        <div class="dash-summary">
+          <table>
+            <thead><tr>
+              <th style="width:130px">Kategori</th>
+              <th>Overall</th>
+              <th>Engineering</th>
+              <th>Procurement</th>
+              <th>Construction</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td>Target / Plan</td>
+                <td>${fmt(o.plan)}%</td>
+                <td>${fmt(S.weeklyOverview.engineering.plan)}%</td>
+                <td>${fmt(p.plan)}%</td>
+                <td>${fmt(c.plan)}%</td>
+              </tr>
+              <tr>
+                <td>Realisasi</td>
+                <td>${fmt(o.actual)}%</td>
+                <td>${fmt(S.weeklyOverview.engineering.actual)}%</td>
+                <td>${fmt(p.actual)}%</td>
+                <td>${fmt(c.actual)}%</td>
+              </tr>
+              <tr>
+                <td>Deviasi</td>
+                <td class="${devCellClass(o.deviasi)}">${fmtSigned(o.deviasi)}</td>
+                <td class="${devCellClass(S.weeklyOverview.engineering.deviasi)}">${fmtSigned(S.weeklyOverview.engineering.deviasi)}</td>
+                <td class="${devCellClass(p.deviasi)}">${fmtSigned(p.deviasi)}</td>
+                <td class="${devCellClass(c.deviasi)}">${fmtSigned(c.deviasi)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    ${pageFooter(pgN, tot)}`;
+  psw.appendChild(el);
+  return psw;
+}
+
+/* ── P3-P4 EPC PAGES ── */
+function buildEPCPage(epc, pgN, tot){
+  const isProc = epc === 'procurement';
+  const epcLabel = isProc ? 'PROCUREMENT' : 'CONSTRUCTION';
+  const accentColor = isProc ? 'proc' : 'cons';
+  const data = S.scurve[epc];
+  const w = S.meta.currentWeek - 1;
+  const gen = data.general;
+  const badge = isProc ? S.weeklyOverview.procurement : S.weeklyOverview.construction;
+  const psw = document.createElement('div'); psw.className = 'psw';
+  const el = document.createElement('div'); el.className = 'sp';
+
+  const areaPA = (area) => {
+    const a = data[area];
+    return `<span class="pa-p">P ${fmt(a.planKum[w])}%</span><span class="pa-a">A ${fmt(a.realKum[w])}%</span>`;
+  };
+
+  // Build mini table 48 weeks — all values as % with 3 decimals
+  const tableRows = data.general.weeks.map((wk, i) => {
+    const pw = gen.planWeekly[i];
+    const pk = gen.planKum[i];
+    const rw = gen.realWeekly[i];
+    const rk = gen.realKum[i];
+    const dev = (pk !== null && rk !== null) ? rk - pk : null;
+    const isCur = i === w ? 'cur' : '';
+    return `<tr class="${isCur}">
+      <td>${wk}</td>
+      <td>${fmtDateShort(gen.dateStart[i])}</td>
+      <td class="plan">${pw !== null ? fmt(pw,3) + '%' : '—'}</td>
+      <td class="plan">${pk !== null ? fmt(pk,3) + '%' : '—'}</td>
+      <td class="real">${rw !== null ? fmt(rw,3) + '%' : '—'}</td>
+      <td class="real">${rk !== null ? fmt(rk,3) + '%' : '—'}</td>
+      <td class="${devCellClass(dev)}">${dev !== null ? fmtSigned(dev,3) : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    ${pageHeader()}
+    ${titleBar('S-CURVE PERFORMANCE <span>· ' + epcLabel + '</span>', 'Disiplin ' + epcLabel + ' — General (All Areas) + Breakdown per Area Tenis, Basket, Voli', badge)}
+    ${dateStrip()}
+    <div class="pgc">
+      <div class="epc-grid">
+        <div class="epc-main">
+          <div class="ttl">
+            <span>${epcLabel} GENERAL — Composite of Tenis, Basket, Voli</span>
+            <span class="stat-pill ${accentColor}">Actual ${fmt(gen.realKum[w])}% / Plan ${fmt(gen.planKum[w])}%</span>
+          </div>
+          <canvas id="chartEPC_${epc}_main"></canvas>
+        </div>
+        <div class="epc-mini-col">
+          <div class="epc-mini">
+            <div class="mn-hdr">
+              <span class="mn-ttl">${epcLabel} · Tenis</span>
+              <span class="mn-pa">${areaPA('tenis')}</span>
+            </div>
+            <canvas id="chartEPC_${epc}_tenis"></canvas>
+          </div>
+          <div class="epc-mini">
+            <div class="mn-hdr">
+              <span class="mn-ttl">${epcLabel} · Basket</span>
+              <span class="mn-pa">${areaPA('basket')}</span>
+            </div>
+            <canvas id="chartEPC_${epc}_basket"></canvas>
+          </div>
+          <div class="epc-mini">
+            <div class="mn-hdr">
+              <span class="mn-ttl">${epcLabel} · Voli</span>
+              <span class="mn-pa">${areaPA('voli')}</span>
+            </div>
+            <canvas id="chartEPC_${epc}_voli"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="epc-strip">
+        <div class="ttl"><span>Tabel Weekly Detail — ${epcLabel} General W1-W48</span></div>
+        <div class="wrap">
+          <table>
+            <thead><tr>
+              <th style="width:50px">Week</th>
+              <th style="width:70px">Tanggal</th>
+              <th>Plan Weekly</th>
+              <th>Plan Kum</th>
+              <th>Actual Weekly</th>
+              <th>Actual Kum</th>
+              <th>Deviasi</th>
+            </tr></thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    ${pageFooter(pgN, tot)}`;
+  psw.appendChild(el);
+  return psw;
+}
+
+/* ── P5-P7 AREA PAGES ── */
+function buildAreaPage(area, pgN, tot){
+  const areaLabels = { tenis:'TENIS', basket:'BASKET', voli:'VOLI' };
+  const label = areaLabels[area];
+  const w = S.meta.currentWeek - 1;
+  const proc = S.scurve.procurement[area];
+  const cons = S.scurve.construction[area];
+
+  // Combined total = avg of proc & cons
+  const totalPlan = ((proc.planKum[w] ?? 0) + (cons.planKum[w] ?? 0)) / 2;
+  const totalActual = ((proc.realKum[w] ?? 0) + (cons.realKum[w] ?? 0)) / 2;
+  const totalDev = totalActual - totalPlan;
+  const procDev = (proc.realKum[w] ?? 0) - (proc.planKum[w] ?? 0);
+  const consDev = (cons.realKum[w] ?? 0) - (cons.planKum[w] ?? 0);
+
+  const areaBadge = { plan: totalPlan, actual: totalActual, deviasi: totalDev };
+
+  // Build table: weekly data showing both proc and cons — 3 decimal percentages
+  const tableRows = proc.weeks.map((wk, i) => {
+    const isCur = i === w ? 'cur' : '';
+    return `<tr class="${isCur}">
+      <td>${wk}</td>
+      <td>${fmtDateShort(proc.dateStart[i])}</td>
+      <td class="plan-p">${proc.planWeekly[i] !== null ? fmt(proc.planWeekly[i],3)+'%' : '—'}</td>
+      <td class="plan-c">${proc.planKum[i] !== null ? fmt(proc.planKum[i],3)+'%' : '—'}</td>
+      <td class="real-p">${proc.realWeekly[i] !== null ? fmt(proc.realWeekly[i],3)+'%' : '—'}</td>
+      <td class="real-c">${proc.realKum[i] !== null ? fmt(proc.realKum[i],3)+'%' : '—'}</td>
+      <td class="plan-p">${cons.planWeekly[i] !== null ? fmt(cons.planWeekly[i],3)+'%' : '—'}</td>
+      <td class="plan-c">${cons.planKum[i] !== null ? fmt(cons.planKum[i],3)+'%' : '—'}</td>
+      <td class="real-p">${cons.realWeekly[i] !== null ? fmt(cons.realWeekly[i],3)+'%' : '—'}</td>
+      <td class="real-c">${cons.realKum[i] !== null ? fmt(cons.realKum[i],3)+'%' : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  const psw = document.createElement('div'); psw.className = 'psw';
+  const el = document.createElement('div'); el.className = 'sp';
+  el.innerHTML = `
+    ${pageHeader()}
+    ${titleBar('S-CURVE TRACKER <span>· AREA ' + label + '</span>', 'Komparasi Progress Procurement vs Construction untuk Area Lapangan ' + label, areaBadge)}
+    ${dateStrip()}
+    <div class="pgc">
+      <div class="area-grid">
+        <div class="area-status">
+          <div class="area-sb proc">
+            <div class="lbl">Procurement</div>
+            <div class="v">${fmt(proc.realKum[w])}%</div>
+            <div class="pa"><span class="pa-p">Plan ${fmt(proc.planKum[w])}%</span><span class="pa-a">Dev ${fmtSigned(procDev)}</span></div>
+          </div>
+          <div class="area-sb cons">
+            <div class="lbl">Construction</div>
+            <div class="v">${fmt(cons.realKum[w])}%</div>
+            <div class="pa"><span class="pa-p">Plan ${fmt(cons.planKum[w])}%</span><span class="pa-a">Dev ${fmtSigned(consDev)}</span></div>
+          </div>
+          <div class="area-sb tot">
+            <div class="lbl">Total (Avg)</div>
+            <div class="v">${fmt(totalActual)}%</div>
+            <div class="pa"><span class="pa-p">Plan ${fmt(totalPlan)}%</span><span class="pa-a">Dev ${fmtSigned(totalDev)}</span></div>
+          </div>
+          <div class="area-sb dev">
+            <div class="lbl">Status</div>
+            <div class="v ${totalDev >= 0 ? 'pos' : 'neg'}">${totalDev >= 0 ? 'On Track' : totalDev > -5 ? 'Watch' : 'Behind'}</div>
+            <div class="pa"><span style="color:var(--ink-3)">Update per ${fmtDateID(S.meta.reportDate)}</span></div>
+          </div>
+        </div>
+        <div class="area-chart">
+          <div class="ttl">
+            <span>S-Curve Combined — Procurement & Construction Area ${label}</span>
+          </div>
+          <canvas id="chartArea_${area}"></canvas>
+        </div>
+        <div class="area-strip">
+          <div class="ttl">Weekly Detail W1-W48 · ${label} (Procurement | Construction)</div>
+          <div class="wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th rowspan="2" style="width:42px;vertical-align:middle">Week</th>
+                  <th rowspan="2" style="width:60px;vertical-align:middle">Tanggal</th>
+                  <th colspan="4" style="background:var(--navy-l)">Procurement</th>
+                  <th colspan="4" style="background:var(--orange)">Construction</th>
+                </tr>
+                <tr>
+                  <th>Plan W</th><th>Plan K</th><th>Real W</th><th>Real K</th>
+                  <th>Plan W</th><th>Plan K</th><th>Real W</th><th>Real K</th>
+                </tr>
+              </thead>
+              <tbody>${tableRows}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    ${pageFooter(pgN, tot)}`;
+  psw.appendChild(el);
+  return psw;
+}
+
+/* ── P8 WEEKLY MASTER TABLE ── */
+let wktEpc = 'construction';
+let wktArea = 'general';
+let wktWeekFrom = 1;
+let wktWeekTo = 48;
+
+function buildWeeklyTable(pgN, tot){
+  const weekOptions = WEEK_DATES.map((w,i) =>
+    `<option value="${i+1}">${w.week} · ${fmtDateShort(w.start)}</option>`).join('');
+  const psw = document.createElement('div'); psw.className = 'psw';
+  const el = document.createElement('div'); el.className = 'sp';
+  el.innerHTML = `
+    ${pageHeader()}
+    ${titleBar('WEEKLY DATA <span>SHEET MASTER</span>', 'Tabel Detail Mingguan — Semua nilai dalam persen (%), 3 angka dibelakang koma', S.weeklyOverview.overall)}
+    ${dateStrip()}
+    <div class="pgc">
+      <div class="wkt-grid">
+        <div class="wkt-tools">
+          <span class="lbl">EPC</span>
+          <select id="wktEpcSel">
+            <option value="construction">Construction</option>
+            <option value="procurement">Procurement</option>
+          </select>
+          <span class="lbl">Area</span>
+          <select id="wktAreaSel">
+            <option value="general">General (All Areas)</option>
+            <option value="tenis">Tenis</option>
+            <option value="basket">Basket</option>
+            <option value="voli">Voli</option>
+          </select>
+          <span class="lbl">Dari</span>
+          <select id="wktFromSel" style="min-width:90px">${weekOptions}</select>
+          <span class="lbl">s/d</span>
+          <select id="wktToSel" style="min-width:90px">${weekOptions}</select>
+          <span class="pill" id="wktInfo">W${S.meta.currentWeek} berjalan</span>
+        </div>
+        <div class="wkt-wrap">
+          <table id="wktTable">
+            <thead><tr>
+              <th style="width:55px">Week</th>
+              <th style="width:110px">Periode</th>
+              <th>Plan Weekly (%)</th>
+              <th>Plan Kumulatif (%)</th>
+              <th>Actual Weekly (%)</th>
+              <th>Actual Kumulatif (%)</th>
+              <th>Deviasi (%)</th>
+            </tr></thead>
+            <tbody id="wktBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    ${pageFooter(pgN, tot)}`;
+  psw.appendChild(el);
+  return psw;
+}
+
+function renderWeeklyTableBody(){
+  const body = document.getElementById('wktBody');
+  if(!body) return;
+  const epcSel = document.getElementById('wktEpcSel');
+  const areaSel = document.getElementById('wktAreaSel');
+  const fromSel = document.getElementById('wktFromSel');
+  const toSel = document.getElementById('wktToSel');
+  if(epcSel) epcSel.value = wktEpc;
+  if(areaSel) areaSel.value = wktArea;
+  if(fromSel){ fromSel.value = wktWeekFrom; }
+  if(toSel){ toSel.value = wktWeekTo; }
+
+  const data = S.scurve[wktEpc][wktArea];
+  const w = S.meta.currentWeek - 1;
+  body.innerHTML = data.weeks.map((wk, i) => {
+    // Apply week range filter (hidden rows still in DOM but display:none for print)
+    const weekNum = i + 1;
+    const hidden = (weekNum < wktWeekFrom || weekNum > wktWeekTo) ? ' style="display:none"' : '';
+    const pw = data.planWeekly[i];
+    const pk = data.planKum[i];
+    const rw = data.realWeekly[i];
+    const rk = data.realKum[i];
+    const dev = (pk !== null && rk !== null) ? rk - pk : null;
+    const isCur = i === w ? 'cur' : '';
+    return `<tr class="${isCur}"${hidden}>
+      <td>${wk}</td>
+      <td>${fmtDateShort(data.dateStart[i])} – ${fmtDateShort(data.dateEnd[i])}</td>
+      <td class="plan"><input class="cell" type="number" step="0.001" data-idx="${i}" data-field="planWeekly" value="${pw !== null ? Number(pw).toFixed(3) : ''}" /></td>
+      <td class="plan"><input class="cell" type="number" step="0.001" data-idx="${i}" data-field="planKum" value="${pk !== null ? Number(pk).toFixed(3) : ''}" /></td>
+      <td class="real"><input class="cell" type="number" step="0.001" data-idx="${i}" data-field="realWeekly" value="${rw !== null ? Number(rw).toFixed(3) : ''}" /></td>
+      <td class="real"><input class="cell" type="number" step="0.001" data-idx="${i}" data-field="realKum" value="${rk !== null ? Number(rk).toFixed(3) : ''}" /></td>
+      <td class="${devCellClass(dev)}">${dev !== null ? fmtSigned(dev,3) : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  // Attach listeners
+  body.querySelectorAll('input.cell').forEach(inp => {
+    inp.addEventListener('input', handleCellEdit);
+    inp.addEventListener('change', handleCellEdit);
+  });
+}
+
+function handleCellEdit(ev){
+  const idx = parseInt(ev.target.dataset.idx);
+  const field = ev.target.dataset.field;
+  const val = ev.target.value === '' ? null : parseFloat(ev.target.value);
+  S.scurve[wktEpc][wktArea][field][idx] = val;
+  recomputeGeneral();
+  recomputeOverview();
+  // Light refresh: just charts and visible numbers
+  refreshAll(true);
+}
+
+/* ═══════════════════════════════════════════════════
+   PAGES ORCHESTRATION
+═══════════════════════════════════════════════════ */
+function buildPages(){
+  const wrap = document.getElementById('pagesWrap');
+  wrap.innerHTML = '';
+  const total = 8;
+  wrap.appendChild(buildCover(1, total));
+  wrap.appendChild(buildDashOverview(2, total));
+  wrap.appendChild(buildEPCPage('procurement', 3, total));
+  wrap.appendChild(buildEPCPage('construction', 4, total));
+  wrap.appendChild(buildAreaPage('tenis', 5, total));
+  wrap.appendChild(buildAreaPage('basket', 6, total));
+  wrap.appendChild(buildAreaPage('voli', 7, total));
+  wrap.appendChild(buildWeeklyTable(8, total));
+}
+
+function renderAllCharts(){
+  const overall = getOverallSeries();
+  // P1 Cover mini
+  buildChart('chartCover', makeComboConfig(overall, { showBars:false, small:true }));
+  // P2 Dashboard
+  buildChart('chartOverview', makeComboConfig(overall));
+  // P3-P4 EPC
+  ['procurement','construction'].forEach(epc => {
+    buildChart('chartEPC_' + epc + '_main', makeComboConfig(S.scurve[epc].general));
+    ['tenis','basket','voli'].forEach(a => {
+      buildChart('chartEPC_' + epc + '_' + a, makeComboConfig(S.scurve[epc][a], { showBars:false, small:true }));
+    });
+  });
+  // P5-P7 Area pages: combined chart with both Proc & Cons
+  ['tenis','basket','voli'].forEach(a => {
+    buildAreaChart(a);
+  });
+}
+
+function buildAreaChart(area){
+  const proc = S.scurve.procurement[area];
+  const cons = S.scurve.construction[area];
+  const labels = proc.weeks;
+  const currentIdx = S.meta.currentWeek - 1;
+
+  // Clip actual
+  function clipActual(arr){
+    let last = -1;
+    for(let i = arr.length-1; i >= 0; i--){ if(arr[i] !== null && arr[i] !== undefined){ last = i; break; } }
+    return arr.map((v,i) => i <= last ? v : null);
+  }
+
+  const config = {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {
+          label:'Procurement Plan', data: proc.planKum,
+          borderColor:'#1e4080', backgroundColor:'rgba(30,64,128,0.05)',
+          borderWidth:2.2, pointRadius:1.5, pointHoverRadius:5, borderDash:[6,4],
+          tension:0.25, fill:false
+        },
+        {
+          label:'Procurement Actual', data: clipActual(proc.realKum),
+          borderColor:'#1e4080', backgroundColor:'rgba(30,64,128,0.1)',
+          borderWidth:2.6, pointRadius:2, pointHoverRadius:5,
+          pointBackgroundColor:'#1e4080', pointBorderColor:'#fff', pointBorderWidth:1,
+          tension:0.25, fill:false
+        },
+        {
+          label:'Construction Plan', data: cons.planKum,
+          borderColor:'#f47920', backgroundColor:'rgba(244,121,32,0.05)',
+          borderWidth:2.2, pointRadius:1.5, pointHoverRadius:5, borderDash:[6,4],
+          tension:0.25, fill:false
+        },
+        {
+          label:'Construction Actual', data: clipActual(cons.realKum),
+          borderColor:'#f47920', backgroundColor:'rgba(244,121,32,0.1)',
+          borderWidth:2.6, pointRadius:2, pointHoverRadius:5,
+          pointBackgroundColor:'#f47920', pointBorderColor:'#fff', pointBorderWidth:1,
+          tension:0.25, fill:false
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{ duration:400 },
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{
+          display:true, position:'top', align:'end',
+          labels:{ font:{ family:'Trebuchet MS', size:10, weight:'700' }, color:'#334155', boxWidth:14, boxHeight:8, padding:10, usePointStyle:false }
+        },
+        tooltip:{
+          backgroundColor:'#0d2244', titleColor:'#f47920',
+          titleFont:{ family:'Trebuchet MS', weight:'700', size:11 },
+          bodyFont:{ family:'JetBrains Mono', size:10.5 },
+          padding:10, cornerRadius:5,
+          callbacks:{
+            title: (items) => {
+              const w = items[0].label;
+              const idx = labels.indexOf(w);
+              if(idx >= 0 && proc.dateStart[idx]){
+                return w + ' · ' + fmtDateShort(proc.dateStart[idx]) + ' – ' + fmtDateShort(proc.dateEnd[idx]);
+              }
+              return w;
+            },
+            label: (ctx) => ctx.dataset.label + ': ' + (ctx.parsed.y !== null ? fmt(ctx.parsed.y) + '%' : '—')
+          }
+        },
+        annotation:{ annotations:{
+          cur:{
+            type:'line', xMin: currentIdx, xMax: currentIdx,
+            borderColor:'rgba(13,34,68,0.6)', borderWidth:1.5, borderDash:[5,3],
+            label:{ display:true, content:'W' + S.meta.currentWeek, position:'start',
+              backgroundColor:'#0d2244', color:'#fff', font:{ family:'Trebuchet MS', weight:'700', size:9.5 },
+              padding:{ x:6, y:2 }, borderRadius:3, yAdjust:-6 }
+          }
+        }}
+      },
+      scales:{
+        y:{ beginAtZero:true, max:100,
+            ticks:{ callback:(v) => v + '%', font:{ family:'JetBrains Mono', size:10 }, color:'#64748b' },
+            grid:{ color:'#f0f4f8' }
+        },
+        x:{ ticks:{ font:{ family:'JetBrains Mono', size:9.5 }, color:'#64748b', maxRotation:0, autoSkipPadding:6 },
+            grid:{ display:false }
+        }
+      }
+    }
+  };
+  buildChart('chartArea_' + area, config);
+}
+
+/* ═══════════════════════════════════════════════════
+   FULL REFRESH
+═══════════════════════════════════════════════════ */
+function refreshAll(chartsOnly){
+  if(!chartsOnly){
+    buildPages();
+    renderWeeklyTableBody();
+    attachPageListeners();
+  }
+  renderAllCharts();
+  // Sync controls
+  syncControls();
+  refreshBackupList();
+}
+
+function syncControls(){
+  const sel = document.getElementById('wkSel');
+  if(sel){
+    sel.innerHTML = WEEK_DATES.map((w, i) =>
+      `<option value="${i+1}">${w.week} · ${fmtDateShort(w.start)} – ${fmtDateShort(w.end)}</option>`).join('');
+    sel.value = S.meta.currentWeek;
+  }
+  const w = S.meta.currentWeek - 1;
+  const wd = WEEK_DATES[w];
+  document.getElementById('rptBadge').textContent = 'W' + S.meta.currentWeek + ' · ' + fmtDateShort(wd.start) + '–' + fmtDateShort(wd.end);
+}
+
+function attachPageListeners(){
+  // Weekly table filters
+  const epcSel = document.getElementById('wktEpcSel');
+  const areaSel = document.getElementById('wktAreaSel');
+  const fromSel = document.getElementById('wktFromSel');
+  const toSel = document.getElementById('wktToSel');
+  if(epcSel) epcSel.addEventListener('change', () => { wktEpc = epcSel.value; renderWeeklyTableBody(); });
+  if(areaSel) areaSel.addEventListener('change', () => { wktArea = areaSel.value; renderWeeklyTableBody(); });
+  if(fromSel) fromSel.addEventListener('change', () => {
+    wktWeekFrom = parseInt(fromSel.value);
+    if(wktWeekFrom > wktWeekTo){ wktWeekTo = Math.min(wktWeekFrom + 7, 48); }
+    renderWeeklyTableBody();
+  });
+  if(toSel) toSel.addEventListener('change', () => {
+    wktWeekTo = parseInt(toSel.value);
+    if(wktWeekTo < wktWeekFrom){ wktWeekFrom = Math.max(wktWeekTo - 7, 1); }
+    renderWeeklyTableBody();
+  });
+  // Set defaults
+  if(fromSel) fromSel.value = wktWeekFrom;
+  if(toSel){ toSel.value = wktWeekTo; }
+}
+
+/* ═══════════════════════════════════════════════════
+   NAV STRIP
+═══════════════════════════════════════════════════ */
+function setupNav(){
+  document.querySelectorAll('.nv-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = parseInt(btn.dataset.target);
+      const pages = document.querySelectorAll('.psw');
+      if(pages[target]){
+        pages[target].scrollIntoView({ behavior:'smooth', block:'start' });
+        currentPage = target;
+        document.querySelectorAll('.nv-item').forEach(b => b.classList.remove('cur'));
+        btn.classList.add('cur');
+      }
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+function init(){
+  // Register annotation plugin safely
+  const annPlugin = window['chartjs-plugin-annotation'] || window.ChartAnnotation;
+  if(annPlugin && Chart.registry && !Chart.registry.plugins.get('annotation')){
+    try{ Chart.register(annPlugin); }catch(e){}
+  }
+
+  loadState();
+  recomputeGeneral();
+  recomputeOverview();
+
+  // Week selector
+  const sel = document.getElementById('wkSel');
+  sel.innerHTML = WEEK_DATES.map((w, i) =>
+    `<option value="${i+1}">${w.week} · ${fmtDateShort(w.start)} – ${fmtDateShort(w.end)}</option>`).join('');
+  sel.value = S.meta.currentWeek;
+  sel.addEventListener('change', (e) => {
+    S.meta.currentWeek = parseInt(e.target.value);
+    const wd = WEEK_DATES[S.meta.currentWeek - 1];
+    S.meta.reportDate = wd.end;
+    recomputeOverview();
+    saveState(true); // save without snapshot for week navigation
+    refreshAll();
+  });
+
+  // Set week range defaults for P8
+  wktWeekFrom = 1;
+  wktWeekTo = 48;
+
+  refreshAll();
+  setupNav();
+  refreshBackupList();
+}
+
+window.addEventListener('beforeprint', () => {
+  // Force re-render charts for print
+  Object.values(chartInstances).forEach(ch => { try{ ch.resize(); }catch(e){} });
+});
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
